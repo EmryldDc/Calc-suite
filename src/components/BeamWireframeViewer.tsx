@@ -11,7 +11,7 @@ interface BeamWireframeViewerProps {
 
 export type SectionType = 'i-beam' | 'hollow-box' | 'pipe' | 'rectangle';
 
-export const BeamWireframeViewer: React.FC<BeamWireframeViewerProps> = ({
+const BeamWireframeViewerComponent: React.FC<BeamWireframeViewerProps> = ({
   config,
   result,
   selectedX,
@@ -493,3 +493,5 @@ export const BeamWireframeViewer: React.FC<BeamWireframeViewerProps> = ({
     </div>
   );
 };
+
+export const BeamWireframeViewer = React.memo(BeamWireframeViewerComponent);

@@ -9,7 +9,7 @@ interface BeamProbeSliderProps {
   onSelectPosition: (x: number) => void;
 }
 
-export const BeamProbeSlider: React.FC<BeamProbeSliderProps> = ({
+const BeamProbeSliderComponent: React.FC<BeamProbeSliderProps> = ({
   config,
   result,
   selectedX,
@@ -172,3 +172,5 @@ export const BeamProbeSlider: React.FC<BeamProbeSliderProps> = ({
     </div>
   );
 };
+
+export const BeamProbeSlider = React.memo(BeamProbeSliderComponent);

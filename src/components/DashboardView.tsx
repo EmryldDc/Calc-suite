@@ -10,6 +10,7 @@ import { RecentCalculations } from './RecentCalculations';
 import { UnitConversionLogSection } from './UnitConversionLogSection';
 import { TheoreticalLoadSolver } from './TheoreticalLoadSolver';
 import { BeamProbeSlider } from './BeamProbeSlider';
+import { InteractiveLoadSliders } from './InteractiveLoadSliders';
 import { BeamStressVisualizer } from './BeamStressVisualizer';
 import { AIStructuralAdvisor } from './AIStructuralAdvisor';
 import { SectionLibraryModal } from './SectionLibraryModal';
@@ -31,6 +32,7 @@ interface DashboardViewProps {
   onSelectPosition: (x: number) => void;
   onNavigateToConverter?: () => void;
   onNavigateToSummary?: () => void;
+  onNavigateToSolver?: () => void;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -43,6 +45,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onSelectPosition,
   onNavigateToConverter,
   onNavigateToSummary,
+  onNavigateToSolver,
 }) => {
   const [isSectionModalOpen, setIsSectionModalOpen] = useState<boolean>(false);
   const [selectedSteelSection, setSelectedSteelSection] = useState<SteelSection | null>(STEEL_SECTIONS[0]);
@@ -111,6 +114,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         {/* Action Buttons */}
         <div className="flex flex-wrap items-center gap-2 text-xs">
+          {onNavigateToSolver && (
+            <button
+              onClick={onNavigateToSolver}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-amber-500 to-indigo-600 hover:from-amber-600 hover:to-indigo-700 text-white font-bold rounded-lg transition shadow-md cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>AI Question Solver</span>
+            </button>
+          )}
+
           <button
             onClick={() => setIsSectionModalOpen(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 dark:bg-indigo-950/80 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-bold rounded-lg transition"
@@ -198,6 +211,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* Session Unit Conversions Log Section */}
       <UnitConversionLogSection onNavigateToConverter={onNavigateToConverter} />
+
+      {/* Dynamic Visual Load Position Sliders */}
+      <InteractiveLoadSliders
+        config={config}
+        onChangeConfig={onChangeConfig}
+      />
 
       {/* 2D Beam Physical Visualizer */}
       <BeamVisualizer

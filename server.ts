@@ -7,7 +7,8 @@ async function startServer() {
   const app = express();
   const PORT = 3000;
 
-  app.use(express.json({ limit: '5mb' }));
+  app.use(express.json({ limit: '50mb' }));
+  app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
   // API Route: AI Structural Analysis & Code Compliance Review via Gemini
   app.post('/api/gemini/analyze', async (req, res) => {
@@ -104,6 +105,129 @@ Perform a thorough structural design audit according to AISC 360 / Eurocode 3 st
     } catch (err: any) {
       console.error('Error calling Gemini API:', err);
       res.status(500).json({ error: err.message || 'Failed to complete AI structural review' });
+    }
+  });
+
+  // API Route: AI Natural Language & Camera Image Structural Engineering Problem Solver
+  app.post('/api/gemini/solve-question', async (req, res) => {
+    try {
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey) {
+        return res.status(400).json({
+          error: 'GEMINI_API_KEY environment variable is missing. Configure it in Secrets.',
+        });
+      }
+
+      const { questionText, imageBase64, imageMimeType } = req.body;
+      if ((!questionText || typeof questionText !== 'string') && !imageBase64) {
+        return res.status(400).json({ error: 'Please provide a valid question text or snap an image of the structural problem.' });
+      }
+
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: {
+          headers: {
+            'User-Agent': 'aistudio-build',
+          },
+        },
+      });
+
+      const prompt = `
+You are a licensed senior structural civil engineer and exam problem solver.
+${
+  imageBase64
+    ? 'The user has captured/uploaded an image of a structural engineering problem (textbook question, handwritten problem, or diagram). Analyze the image carefully.'
+    : ''
+}
+${
+  questionText ? `User optional text description / context: "${questionText}"` : ''
+}
+
+Your task is to:
+1. Parse the structural model into numerical parameters suitable for 2D/3D statics simulation.
+   - Extract span length (in meters). Default to 6 if unspecified.
+   - Extract support type: 'simply-supported' or 'cantilever'.
+   - Extract all point loads (magnitude in kN, position x from left support in meters).
+   - Extract all UDLs (magnitude in kN/m, startPos in m, endPos in m).
+   - Infer structural member type: 'beam' or 'column'.
+   - Determine load safety combination if mentioned ('uls-eurocode', 'uls-lrfd', 'sls-unfactored').
+
+2. Provide a rigorous, step-by-step mathematical derivation solving support reactions, shear force distribution V(x), bending moment distribution M(x), peak shear/moment values, and deflection behavior.
+
+Return a JSON object adhering strictly to the schema.
+`;
+
+      const contents: any[] = [prompt];
+
+      if (imageBase64 && typeof imageBase64 === 'string') {
+        // Strip data url header if present
+        const cleanData = imageBase64.replace(/^data:image\/\w+;base64,/, '');
+        contents.push({
+          inlineData: {
+            mimeType: imageMimeType || 'image/jpeg',
+            data: cleanData,
+          },
+        });
+      }
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-3.6-flash',
+        contents,
+        config: {
+          systemInstruction: 'You are an AI civil engineering expert specializing in parsing structural problems from text and camera images and generating step-by-step mathematical solutions.',
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              problemTitle: { type: Type.STRING },
+              memberType: { type: Type.STRING, description: 'beam or column' },
+              length: { type: Type.NUMBER },
+              supportType: { type: Type.STRING, description: 'simply-supported or cantilever' },
+              pointLoads: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    magnitude: { type: Type.NUMBER },
+                    position: { type: Type.NUMBER },
+                    loadType: { type: Type.STRING, description: 'live or dead' },
+                  },
+                  required: ['magnitude', 'position'],
+                },
+              },
+              udls: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    magnitude: { type: Type.NUMBER },
+                    startPos: { type: Type.NUMBER },
+                    endPos: { type: Type.NUMBER },
+                    loadType: { type: Type.STRING, description: 'live or dead' },
+                  },
+                  required: ['magnitude', 'startPos', 'endPos'],
+                },
+              },
+              combinationMode: { type: Type.STRING, description: 'sls-unfactored, uls-eurocode, or uls-lrfd' },
+              stepByStepSolution: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+                description: 'Ordered list of mathematical derivation steps (Reactions, SFD equations, BMD equations, Max Moment, Deflection)',
+              },
+              finalAnswerSummary: { type: Type.STRING },
+            },
+            required: ['problemTitle', 'memberType', 'length', 'supportType', 'pointLoads', 'udls', 'stepByStepSolution', 'finalAnswerSummary'],
+          },
+        },
+      });
+
+      const responseText = response.text || '{}';
+      const parsedData = JSON.parse(responseText);
+
+      res.json({ success: true, data: parsedData });
+    } catch (err: any) {
+      console.error('Error in solve-question endpoint:', err);
+      res.status(500).json({ error: err.message || 'Failed to solve question with AI' });
     }
   });
 

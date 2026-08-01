@@ -11,6 +11,7 @@ import { UnitConverterView } from './components/UnitConverterView';
 import { FormulasView } from './components/FormulasView';
 import { BeamWireframeViewer } from './components/BeamWireframeViewer';
 import { ExecutiveSummaryView } from './components/ExecutiveSummaryView';
+import { AIQuestionSolverView } from './components/AIQuestionSolverView';
 import { SavedCasesModal } from './components/SavedCasesModal';
 import { AuthScreen } from './components/AuthScreen';
 import { auth, onAuthStateChanged, signOut, User } from './lib/firebase';
@@ -177,6 +178,15 @@ export default function App() {
               onSelectPosition={setSelectedX}
               onNavigateToConverter={() => setActiveTab('converter')}
               onNavigateToSummary={() => setActiveTab('summary')}
+              onNavigateToSolver={() => setActiveTab('solver')}
+            />
+          )}
+
+          {activeTab === 'solver' && (
+            <AIQuestionSolverView
+              onApplyConfig={setBeamConfig}
+              onNavigateToDashboard={() => setActiveTab('dashboard')}
+              onNavigateToWireframe={() => setActiveTab('wireframe')}
             />
           )}
 

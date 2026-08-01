@@ -181,7 +181,7 @@ export function analyzeBeam(config: BeamConfig): AnalysisResult {
 
   // 4. Find Zero Shear Locations (Internal Max/Min Bending Moment Points)
   const zeroShearPoints: number[] = [];
-  const resolution = 500;
+  const resolution = 180;
   const dx = safeL / resolution;
 
   let prevV = calculateShearAt(0, 1);

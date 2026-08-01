@@ -347,10 +347,15 @@ export const LoadInputs: React.FC<LoadInputsProps> = ({
                     />
                   </div>
 
-                  <div className="flex-1 min-w-[110px]">
-                    <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase">
-                      Position x (m)
-                    </label>
+                  <div className="flex-1 min-w-[140px]">
+                    <div className="flex justify-between items-center mb-0.5">
+                      <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase">
+                        Position x (m)
+                      </label>
+                      <span className="text-[10px] font-mono font-bold text-blue-600 dark:text-blue-400">
+                        {pl.position.toFixed(2)}m
+                      </span>
+                    </div>
                     <input
                       type="number"
                       step="0.1"
@@ -358,7 +363,16 @@ export const LoadInputs: React.FC<LoadInputsProps> = ({
                       max={config.length}
                       value={pl.position}
                       onChange={(e) => updatePointLoad(pl.id, 'position', parseFloat(e.target.value))}
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-mono"
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-mono mb-1"
+                    />
+                    <input
+                      type="range"
+                      min="0"
+                      max={config.length}
+                      step="0.05"
+                      value={pl.position}
+                      onChange={(e) => updatePointLoad(pl.id, 'position', parseFloat(e.target.value))}
+                      className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded appearance-none cursor-pointer accent-blue-600"
                     />
                   </div>
 
@@ -425,9 +439,14 @@ export const LoadInputs: React.FC<LoadInputsProps> = ({
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase mb-0.5">
-                        Start Position a (m)
-                      </label>
+                      <div className="flex justify-between items-center mb-0.5">
+                        <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase">
+                          Start Pos a (m)
+                        </label>
+                        <span className="text-[10px] font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                          {udl.startPos.toFixed(2)}m
+                        </span>
+                      </div>
                       <input
                         type="number"
                         step="0.1"
@@ -435,14 +454,28 @@ export const LoadInputs: React.FC<LoadInputsProps> = ({
                         max={config.length}
                         value={udl.startPos}
                         onChange={(e) => updateUDL(udl.id, 'startPos', parseFloat(e.target.value))}
-                        className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-mono"
+                        className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-mono mb-1"
+                      />
+                      <input
+                        type="range"
+                        min="0"
+                        max={config.length}
+                        step="0.05"
+                        value={udl.startPos}
+                        onChange={(e) => updateUDL(udl.id, 'startPos', parseFloat(e.target.value))}
+                        className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded appearance-none cursor-pointer accent-indigo-600"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase mb-0.5">
-                        End Position b (m)
-                      </label>
+                      <div className="flex justify-between items-center mb-0.5">
+                        <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase">
+                          End Pos b (m)
+                        </label>
+                        <span className="text-[10px] font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                          {udl.endPos.toFixed(2)}m
+                        </span>
+                      </div>
                       <input
                         type="number"
                         step="0.1"
@@ -450,7 +483,16 @@ export const LoadInputs: React.FC<LoadInputsProps> = ({
                         max={config.length}
                         value={udl.endPos}
                         onChange={(e) => updateUDL(udl.id, 'endPos', parseFloat(e.target.value))}
-                        className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-mono"
+                        className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-mono mb-1"
+                      />
+                      <input
+                        type="range"
+                        min="0"
+                        max={config.length}
+                        step="0.05"
+                        value={udl.endPos}
+                        onChange={(e) => updateUDL(udl.id, 'endPos', parseFloat(e.target.value))}
+                        className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded appearance-none cursor-pointer accent-indigo-600"
                       />
                     </div>
 

@@ -20,7 +20,7 @@ interface ShearForceViewProps {
   onSelectPosition?: (x: number) => void;
 }
 
-export const ShearForceView: React.FC<ShearForceViewProps> = ({
+const ShearForceViewComponent: React.FC<ShearForceViewProps> = ({
   config,
   result,
   selectedX,
@@ -323,3 +323,5 @@ export const ShearForceView: React.FC<ShearForceViewProps> = ({
     </div>
   );
 };
+
+export const ShearForceView = React.memo(ShearForceViewComponent);

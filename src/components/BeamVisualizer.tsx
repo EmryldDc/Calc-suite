@@ -10,7 +10,7 @@ interface BeamVisualizerProps {
   onSelectPosition?: (x: number) => void;
 }
 
-export const BeamVisualizer: React.FC<BeamVisualizerProps> = ({ config, result, selectedX, onSelectPosition }) => {
+const BeamVisualizerComponent: React.FC<BeamVisualizerProps> = ({ config, result, selectedX, onSelectPosition }) => {
   const { length, supportType, pointLoads, udls } = config;
   const safeL = Math.max(0.1, length);
 
@@ -351,3 +351,5 @@ export const BeamVisualizer: React.FC<BeamVisualizerProps> = ({ config, result, 
     </div>
   );
 };
+
+export const BeamVisualizer = React.memo(BeamVisualizerComponent);

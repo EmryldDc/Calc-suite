@@ -12,9 +12,10 @@ import {
   Layers,
   Box,
   FileText,
+  Sparkles,
 } from 'lucide-react';
 
-export type NavTab = 'dashboard' | 'shear' | 'moment' | 'deflection' | 'wireframe' | 'summary' | 'converter' | 'formulas';
+export type NavTab = 'dashboard' | 'solver' | 'shear' | 'moment' | 'deflection' | 'wireframe' | 'summary' | 'converter' | 'formulas';
 
 interface SidebarProps {
   activeTab: NavTab;
@@ -34,6 +35,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: 'dashboard',
       label: 'Dashboard',
       icon: <LayoutDashboard className="w-4 h-4" />,
+    },
+    {
+      id: 'solver',
+      label: 'AI Question Solver',
+      icon: <Sparkles className="w-4 h-4 text-amber-400" />,
+      badge: 'AI Exam',
     },
     {
       id: 'shear',

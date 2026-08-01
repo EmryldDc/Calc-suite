@@ -20,7 +20,7 @@ interface BendingMomentViewProps {
   onSelectPosition?: (x: number) => void;
 }
 
-export const BendingMomentView: React.FC<BendingMomentViewProps> = ({
+const BendingMomentViewComponent: React.FC<BendingMomentViewProps> = ({
   config,
   result,
   selectedX,
@@ -328,3 +328,5 @@ export const BendingMomentView: React.FC<BendingMomentViewProps> = ({
     </div>
   );
 };
+
+export const BendingMomentView = React.memo(BendingMomentViewComponent);

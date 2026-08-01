@@ -6,7 +6,7 @@ interface BeamStressVisualizerProps {
   selectedX: number;
 }
 
-export const BeamStressVisualizer: React.FC<BeamStressVisualizerProps> = ({
+const BeamStressVisualizerComponent: React.FC<BeamStressVisualizerProps> = ({
   momentNm,
   selectedX,
 }) => {
@@ -246,3 +246,5 @@ export const BeamStressVisualizer: React.FC<BeamStressVisualizerProps> = ({
     </div>
   );
 };
+
+export const BeamStressVisualizer = React.memo(BeamStressVisualizerComponent);

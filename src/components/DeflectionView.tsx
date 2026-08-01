@@ -33,7 +33,7 @@ const MATERIAL_PRESETS = [
   { name: 'Structural Aluminum', E: 70, defaultI: 10000, desc: 'E = 70 GPa' },
 ];
 
-export const DeflectionView: React.FC<DeflectionViewProps> = ({
+const DeflectionViewComponent: React.FC<DeflectionViewProps> = ({
   config,
   onUpdateConfig,
   result,
@@ -685,3 +685,5 @@ export const DeflectionView: React.FC<DeflectionViewProps> = ({
     </div>
   );
 };
+
+export const DeflectionView = React.memo(DeflectionViewComponent);

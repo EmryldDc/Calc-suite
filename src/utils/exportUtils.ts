@@ -229,3 +229,161 @@ export function exportToPDF(config: BeamConfig, result: AnalysisResult) {
 
   doc.save(`structural_beam_report_L${config.length}m_${Date.now()}.pdf`);
 }
+
+export interface SolvedQuestionPDFData {
+  problemTitle: string;
+  questionText: string;
+  config: BeamConfig;
+  result: AnalysisResult;
+  stepByStepSolution: string[];
+  finalAnswerSummary: string;
+}
+
+/**
+ * Generates a full step-by-step PDF report for solved engineering questions.
+ */
+export function exportSolvedQuestionToPDF(data: SolvedQuestionPDFData) {
+  const doc = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4',
+  });
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const margin = 15;
+  let y = margin;
+
+  // Header Banner
+  doc.setFillColor(15, 23, 42); // slate-900
+  doc.rect(margin, y, pageWidth - 2 * margin, 26, 'F');
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(15);
+  doc.text('AI STRUCTURAL QUESTION & SOLVER REPORT', margin + 6, y + 10);
+
+  doc.setFontSize(9);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Title: ${data.problemTitle} | Generated: ${new Date().toLocaleString()}`, margin + 6, y + 18);
+
+  y += 32;
+
+  // Problem Statement
+  doc.setTextColor(30, 41, 59);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.text('ORIGINAL QUESTION STATEMENT:', margin, y);
+  y += 6;
+
+  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(9.5);
+  doc.setTextColor(51, 65, 85);
+
+  // Split text for word wrapping
+  const splitQuestion = doc.splitTextToSize(data.questionText, pageWidth - 2 * margin - 4);
+  doc.text(splitQuestion, margin + 2, y);
+  y += splitQuestion.length * 5 + 6;
+
+  // 1. Loading Diagram Parameters
+  doc.setTextColor(30, 41, 59);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.text('1. PARSED STRUCTURAL MODEL & LOADS', margin, y);
+  y += 6;
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.text(`• Span Length (L): ${data.config.length} meters`, margin + 4, y);
+  y += 5;
+  doc.text(`• Support Configuration: ${data.config.supportType === 'simply-supported' ? 'Simply Supported Beam (Pin/Roller)' : 'Cantilever Beam (Fixed at Left x=0)'}`, margin + 4, y);
+  y += 5;
+
+  if (data.config.pointLoads.length > 0) {
+    data.config.pointLoads.forEach((pl, idx) => {
+      doc.text(`• Point Load P${idx + 1}: ${pl.magnitude} kN at x = ${pl.position} m`, margin + 4, y);
+      y += 5;
+    });
+  }
+
+  if (data.config.udls.length > 0) {
+    data.config.udls.forEach((udl, idx) => {
+      doc.text(`• UDL w${idx + 1}: ${udl.magnitude} kN/m from x = ${udl.startPos}m to ${udl.endPos}m`, margin + 4, y);
+      y += 5;
+    });
+  }
+
+  y += 4;
+  doc.setLineWidth(0.3);
+  doc.setDrawColor(203, 213, 225);
+  doc.line(margin, y, pageWidth - margin, y);
+  y += 6;
+
+  // 2. Computed Support Reactions & Peak Values
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.text('2. EQUILIBRIUM REACTIONS & PEAK FORCES', margin, y);
+  y += 6;
+
+  doc.setFillColor(241, 245, 249);
+  doc.roundedRect(margin, y, pageWidth - 2 * margin, 22, 2, 2, 'F');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.setTextColor(15, 23, 42);
+
+  if (data.config.supportType === 'simply-supported') {
+    doc.text(`Reaction Ra (Left): ${data.result.reactions.Ra} kN`, margin + 6, y + 8);
+    doc.text(`Reaction Rb (Right): ${data.result.reactions.Rb} kN`, margin + 70, y + 8);
+  } else {
+    doc.text(`Reaction Ra: ${data.result.reactions.Ra} kN`, margin + 6, y + 8);
+    doc.text(`Fixed Moment Ma: ${data.result.reactions.Ma} kN·m`, margin + 70, y + 8);
+  }
+
+  doc.setTextColor(37, 99, 235);
+  doc.text(`Max Shear V_max: ${data.result.maxShearAbs.value} kN at x = ${data.result.maxShearAbs.location} m`, margin + 6, y + 16);
+  doc.setTextColor(225, 29, 72);
+  doc.text(`Max Moment M_max: ${data.result.maxMomentAbs.value} kN·m at x = ${data.result.maxMomentAbs.location} m`, margin + 95, y + 16);
+
+  y += 28;
+
+  // 3. Step-by-step Mathematical Derivation
+  doc.setTextColor(30, 41, 59);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.text('3. STEP-BY-STEP MATHEMATICAL SOLUTION', margin, y);
+  y += 6;
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(30, 41, 59);
+
+  data.stepByStepSolution.forEach((step, idx) => {
+    if (y > 270) {
+      doc.addPage();
+      y = margin;
+    }
+    const splitStep = doc.splitTextToSize(`Step ${idx + 1}: ${step}`, pageWidth - 2 * margin - 6);
+    doc.text(splitStep, margin + 4, y);
+    y += splitStep.length * 4.5 + 3;
+  });
+
+  // 4. Final Summary
+  y += 4;
+  if (y > 260) {
+    doc.addPage();
+    y = margin;
+  }
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.text('4. CONCLUSION & FINAL DESIGN SUMMARY', margin, y);
+  y += 6;
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.setTextColor(15, 23, 42);
+  const splitSummary = doc.splitTextToSize(data.finalAnswerSummary, pageWidth - 2 * margin - 4);
+  doc.text(splitSummary, margin + 4, y);
+
+  doc.save(`solved_structural_question_${Date.now()}.pdf`);
+}
+
