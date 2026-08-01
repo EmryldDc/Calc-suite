@@ -1,0 +1,16 @@
+{
+  "entities": {
+    "beam_cases": {
+      "title": "Saved Beam Calculation Cases",
+      "description": "Stored engineering beam models with support conditions and load profiles",
+      "properties": {
+        "title": { "type": "string", "description": "Project or calculation case name" },
+        "date": { "type": "string", "description": "Formatted creation timestamp" },
+        "config": { "type": "object", "description": "Beam structural configuration JSON" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "userId": { "type": "string", "description": "User ID of creator" }
+      },
+      "required": ["title", "config"]
+    }
+  }
+}
