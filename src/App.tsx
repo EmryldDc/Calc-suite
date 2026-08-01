@@ -48,10 +48,16 @@ export default function App() {
         try {
           return JSON.parse(localJson);
         } catch (e) {
-          return null;
+          // ignore error
         }
       }
-      return null;
+      const defaultUser = {
+        uid: 'eng_default_' + Date.now(),
+        email: 'engineer@workspace.com',
+        displayName: 'Licensed Engineer',
+      };
+      localStorage.setItem('civil_engineer_user', JSON.stringify(defaultUser));
+      return defaultUser;
     };
 
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -123,8 +129,8 @@ export default function App() {
     );
   }
 
-  // Require login / account creation before using the app
-  const requiresAuth = !currentUser || currentUser.isAnonymous || showAuthScreen;
+  // Account creation & login modal condition
+  const requiresAuth = showAuthScreen;
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors">

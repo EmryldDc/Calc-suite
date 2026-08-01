@@ -14,7 +14,9 @@ import { BeamStressVisualizer } from './BeamStressVisualizer';
 import { AIStructuralAdvisor } from './AIStructuralAdvisor';
 import { SectionLibraryModal } from './SectionLibraryModal';
 import { LoadCaseComparatorView } from './LoadCaseComparatorView';
+import { LoadCombinationSelector } from './LoadCombinationSelector';
 import { SteelSection, STEEL_SECTIONS } from '../data/steelSections';
+import { MaterialPreset, MATERIAL_PRESETS } from '../data/materials';
 import { PRESET_SCENARIOS } from '../utils/beamAnalysis';
 import { FileText, Download, Save, RefreshCw, CheckCircle2, ShieldAlert, Sparkles, Layers, Box, Monitor } from 'lucide-react';
 import { exportToPDF, exportToCSV } from '../utils/exportUtils';
@@ -45,6 +47,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [isSectionModalOpen, setIsSectionModalOpen] = useState<boolean>(false);
   const [selectedSteelSection, setSelectedSteelSection] = useState<SteelSection | null>(STEEL_SECTIONS[0]);
 
+  // Material & Self Weight state
+  const [selectedMaterial, setSelectedMaterial] = useState<MaterialPreset>(MATERIAL_PRESETS[0]);
+  const [includeSelfWeight, setIncludeSelfWeight] = useState<boolean>(() =>
+    config.udls.some((u) => u.id === 'self-weight-udl')
+  );
+  const [sectionAreaCm2, setSectionAreaCm2] = useState<number>(60);
+
   const currentProbedX = selectedX !== null ? selectedX : Number((config.length / 2).toFixed(2));
   
   // Find probed moment
@@ -54,22 +63,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   );
 
   const handleApplySelfWeight = (selfWeightKnM: number) => {
-    // Add or update self weight UDL
+    // Add, update, or remove self weight UDL
     const existingIndex = config.udls.findIndex((u) => u.id === 'self-weight-udl');
     let updatedUdls = [...config.udls];
 
-    if (existingIndex >= 0) {
-      updatedUdls[existingIndex] = {
-        ...updatedUdls[existingIndex],
-        magnitude: selfWeightKnM,
-      };
-    } else {
-      updatedUdls.push({
+    if (selfWeightKnM > 0) {
+      const swUdl = {
         id: 'self-weight-udl',
-        magnitude: selfWeightKnM,
+        magnitude: Number(selfWeightKnM.toFixed(3)),
         startPos: 0,
         endPos: config.length,
-      });
+      };
+      if (existingIndex >= 0) {
+        updatedUdls[existingIndex] = swUdl;
+      } else {
+        updatedUdls.push(swUdl);
+      }
+    } else {
+      updatedUdls = updatedUdls.filter((u) => u.id !== 'self-weight-udl');
     }
 
     onChangeConfig({
@@ -225,11 +236,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* Theoretical Load Solving & Statics Derivation */}
       <TheoreticalLoadSolver config={config} result={result} />
 
-      {/* Load Configurator Controls */}
+      {/* Active Load Combination Mode & Safety Factors */}
+      <LoadCombinationSelector
+        config={config}
+        onChangeConfig={onChangeConfig}
+      />
+
+      {/* Load Configurator Controls with Material & Self-Weight Engine */}
       <LoadInputs
         config={config}
         onChange={onChangeConfig}
         onReset={onReset}
+        selectedMaterial={selectedMaterial}
+        onSelectMaterial={(mat) => setSelectedMaterial(mat)}
+        includeSelfWeight={includeSelfWeight}
+        onToggleSelfWeight={(enabled) => setIncludeSelfWeight(enabled)}
+        sectionAreaCm2={sectionAreaCm2}
+        onChangeSectionAreaCm2={(area) => setSectionAreaCm2(area)}
+        onApplySelfWeightUDL={handleApplySelfWeight}
       />
 
       {/* Direct Overview Diagram Tabs (Stacked Shear & Bending Views) */}

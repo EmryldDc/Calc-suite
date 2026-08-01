@@ -8,13 +8,49 @@ import {
   MaterialProps,
   DeflectionPoint,
   DeflectionAnalysisResult,
+  LoadCombinationMode,
+  LoadCombinationFactors,
 } from '../types/engineering';
+
+/**
+ * Returns safety factor multipliers for Dead (G/D) and Live (Q/L) loads.
+ */
+export function getCombinationFactors(
+  mode?: LoadCombinationMode,
+  customFactors?: LoadCombinationFactors
+): LoadCombinationFactors {
+  switch (mode) {
+    case 'uls-eurocode':
+      return { deadFactor: 1.35, liveFactor: 1.50 };
+    case 'uls-lrfd':
+      return { deadFactor: 1.20, liveFactor: 1.60 };
+    case 'custom':
+      return customFactors || { deadFactor: 1.35, liveFactor: 1.50 };
+    case 'sls-unfactored':
+    default:
+      return { deadFactor: 1.0, liveFactor: 1.0 };
+  }
+}
 
 /**
  * Calculates support reactions, shear forces, and bending moments along a beam.
  */
 export function analyzeBeam(config: BeamConfig): AnalysisResult {
-  const { length: L, supportType, pointLoads, udls } = config;
+  const factors = getCombinationFactors(config.combinationMode, config.customFactors);
+
+  // Apply load combination factors to point loads and UDLs
+  const pointLoads = config.pointLoads.map((p) => {
+    const factor = p.loadType === 'live' ? factors.liveFactor : factors.deadFactor;
+    return { ...p, magnitude: p.magnitude * factor };
+  });
+
+  const udls = config.udls.map((u) => {
+    const isDead = u.loadType === 'dead' || u.id === 'self-weight-udl';
+    const factor = isDead ? factors.deadFactor : factors.liveFactor;
+    return { ...u, magnitude: u.magnitude * factor };
+  });
+
+  const { length: L, supportType } = config;
 
   // Validation safety check
   const safeL = Math.max(0.1, L);
@@ -355,7 +391,20 @@ export function calculateDeflection(
   material: MaterialProps,
   numPoints: number = 250
 ): DeflectionAnalysisResult {
-  const { length: L, supportType, pointLoads, udls } = config;
+  const factors = getCombinationFactors(config.combinationMode, config.customFactors);
+
+  const pointLoads = config.pointLoads.map((p) => {
+    const factor = p.loadType === 'live' ? factors.liveFactor : factors.deadFactor;
+    return { ...p, magnitude: p.magnitude * factor };
+  });
+
+  const udls = config.udls.map((u) => {
+    const isDead = u.loadType === 'dead' || u.id === 'self-weight-udl';
+    const factor = isDead ? factors.deadFactor : factors.liveFactor;
+    return { ...u, magnitude: u.magnitude * factor };
+  });
+
+  const { length: L, supportType } = config;
   const safeL = Math.max(0.1, L);
 
   // Flexural Rigidity EI in kN·m²

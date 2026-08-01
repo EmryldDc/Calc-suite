@@ -1,16 +1,37 @@
 import React, { useState } from 'react';
-import { BeamConfig, PointLoad, UDL, SupportType } from '../types/engineering';
+import { BeamConfig, PointLoad, UDL, SupportType, LoadType } from '../types/engineering';
 import { PRESET_SCENARIOS } from '../utils/beamAnalysis';
-import { Plus, Trash2, Sliders, AlertTriangle, Layers, RefreshCw } from 'lucide-react';
+import { MaterialPreset, MATERIAL_PRESETS } from '../data/materials';
+import { MaterialSelector } from './MaterialSelector';
+import { LoadCombinationSelector } from './LoadCombinationSelector';
+import { Plus, Trash2, Sliders, AlertTriangle, Layers, RefreshCw, Feather, ShieldAlert } from 'lucide-react';
 
 interface LoadInputsProps {
   config: BeamConfig;
   onChange: (newConfig: BeamConfig) => void;
   onReset: () => void;
+  selectedMaterial?: MaterialPreset;
+  onSelectMaterial?: (mat: MaterialPreset) => void;
+  includeSelfWeight?: boolean;
+  onToggleSelfWeight?: (enabled: boolean) => void;
+  sectionAreaCm2?: number;
+  onChangeSectionAreaCm2?: (areaCm2: number) => void;
+  onApplySelfWeightUDL?: (selfWeightKnm: number) => void;
 }
 
-export const LoadInputs: React.FC<LoadInputsProps> = ({ config, onChange, onReset }) => {
-  const [activeTab, setActiveTab] = useState<'point' | 'udl' | 'presets'>('point');
+export const LoadInputs: React.FC<LoadInputsProps> = ({
+  config,
+  onChange,
+  onReset,
+  selectedMaterial = MATERIAL_PRESETS[0],
+  onSelectMaterial,
+  includeSelfWeight = false,
+  onToggleSelfWeight,
+  sectionAreaCm2 = 60,
+  onChangeSectionAreaCm2,
+  onApplySelfWeightUDL,
+}) => {
+  const [activeTab, setActiveTab] = useState<'material' | 'combination' | 'point' | 'udl' | 'presets'>('material');
 
   // Input validation warnings generator
   const getValidationWarnings = (): string[] => {
@@ -71,16 +92,19 @@ export const LoadInputs: React.FC<LoadInputsProps> = ({ config, onChange, onRese
   const addPointLoad = () => {
     const newId = `pl_${Date.now()}`;
     const defaultPos = Number((config.length / 2).toFixed(2));
-    const newPl: PointLoad = { id: newId, magnitude: 20, position: defaultPos };
+    const newPl: PointLoad = { id: newId, magnitude: 20, position: defaultPos, loadType: 'live' };
     onChange({
       ...config,
       pointLoads: [...config.pointLoads, newPl],
     });
   };
 
-  const updatePointLoad = (id: string, field: keyof PointLoad, value: number) => {
+  const updatePointLoad = (id: string, field: keyof PointLoad, value: any) => {
     const updated = config.pointLoads.map((pl) => {
       if (pl.id === id) {
+        if (field === 'loadType') {
+          return { ...pl, loadType: value as LoadType };
+        }
         let val = isNaN(value) ? 0 : value;
         if (field === 'position') {
           val = Math.min(Math.max(0, val), config.length);
@@ -104,16 +128,19 @@ export const LoadInputs: React.FC<LoadInputsProps> = ({ config, onChange, onRese
     const newId = `udl_${Date.now()}`;
     const startPos = 0;
     const endPos = Number((config.length / 2).toFixed(2));
-    const newUdl: UDL = { id: newId, magnitude: 10, startPos, endPos };
+    const newUdl: UDL = { id: newId, magnitude: 10, startPos, endPos, loadType: 'live' };
     onChange({
       ...config,
       udls: [...config.udls, newUdl],
     });
   };
 
-  const updateUDL = (id: string, field: keyof UDL, value: number) => {
+  const updateUDL = (id: string, field: keyof UDL, value: any) => {
     const updated = config.udls.map((udl) => {
       if (udl.id === id) {
+        if (field === 'loadType') {
+          return { ...udl, loadType: value as LoadType };
+        }
         let val = isNaN(value) ? 0 : value;
         if (field === 'startPos') val = Math.min(Math.max(0, val), config.length);
         if (field === 'endPos') val = Math.min(Math.max(0, val), config.length);
@@ -217,10 +244,30 @@ export const LoadInputs: React.FC<LoadInputsProps> = ({ config, onChange, onRese
 
       {/* Sub Tabs: Point Loads / UDLs / Presets */}
       <div className="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-4">
-        <div className="flex border-b border-slate-200 dark:border-slate-800">
+        <div className="flex border-b border-slate-200 dark:border-slate-800 flex-wrap">
+          <button
+            onClick={() => setActiveTab('material')}
+            className={`pb-2 px-4 text-xs font-bold border-b-2 transition flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'material'
+                ? 'border-amber-600 text-amber-600 dark:border-amber-400 dark:text-amber-400'
+                : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
+            }`}
+          >
+            <Feather className="w-3.5 h-3.5" /> Material & Self-Weight
+          </button>
+          <button
+            onClick={() => setActiveTab('combination')}
+            className={`pb-2 px-4 text-xs font-bold border-b-2 transition flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'combination'
+                ? 'border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400'
+                : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
+            }`}
+          >
+            <ShieldAlert className="w-3.5 h-3.5" /> Combination Factors (ULS/SLS)
+          </button>
           <button
             onClick={() => setActiveTab('point')}
-            className={`pb-2 px-4 text-xs font-bold border-b-2 transition flex items-center gap-1.5 ${
+            className={`pb-2 px-4 text-xs font-bold border-b-2 transition flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'point'
                 ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400'
                 : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
@@ -230,7 +277,7 @@ export const LoadInputs: React.FC<LoadInputsProps> = ({ config, onChange, onRese
           </button>
           <button
             onClick={() => setActiveTab('udl')}
-            className={`pb-2 px-4 text-xs font-bold border-b-2 transition flex items-center gap-1.5 ${
+            className={`pb-2 px-4 text-xs font-bold border-b-2 transition flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'udl'
                 ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400'
                 : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
@@ -240,7 +287,7 @@ export const LoadInputs: React.FC<LoadInputsProps> = ({ config, onChange, onRese
           </button>
           <button
             onClick={() => setActiveTab('presets')}
-            className={`pb-2 px-4 text-xs font-bold border-b-2 transition flex items-center gap-1.5 ${
+            className={`pb-2 px-4 text-xs font-bold border-b-2 transition flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'presets'
                 ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400'
                 : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
@@ -249,6 +296,29 @@ export const LoadInputs: React.FC<LoadInputsProps> = ({ config, onChange, onRese
             <Layers className="w-3.5 h-3.5" /> Preset Scenarios
           </button>
         </div>
+
+        {/* Tab: Material & Self Weight */}
+        {activeTab === 'material' && (
+          <MaterialSelector
+            selectedMaterial={selectedMaterial}
+            onSelectMaterial={(mat) => {
+              if (onSelectMaterial) onSelectMaterial(mat);
+            }}
+            includeSelfWeight={includeSelfWeight}
+            onToggleSelfWeight={(enabled) => {
+              if (onToggleSelfWeight) onToggleSelfWeight(enabled);
+            }}
+            sectionAreaCm2={sectionAreaCm2}
+            onChangeSectionAreaCm2={onChangeSectionAreaCm2}
+            beamLength={config.length}
+            onApplySelfWeightUDL={onApplySelfWeightUDL}
+          />
+        )}
+
+        {/* Tab: Load Combination Mode */}
+        {activeTab === 'combination' && (
+          <LoadCombinationSelector config={config} onChangeConfig={onChange} />
+        )}
 
         {/* Tab 1: Point Loads */}
         {activeTab === 'point' && (
@@ -264,7 +334,7 @@ export const LoadInputs: React.FC<LoadInputsProps> = ({ config, onChange, onRese
                   className="flex flex-wrap items-center gap-3 bg-slate-50 dark:bg-slate-800/70 p-3 rounded-lg border border-slate-200 dark:border-slate-700/60"
                 >
                   <span className="text-xs font-bold text-slate-400 w-6">#{idx + 1}</span>
-                  <div className="flex-1 min-w-[130px]">
+                  <div className="flex-1 min-w-[110px]">
                     <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase">
                       Magnitude (kN)
                     </label>
@@ -277,7 +347,7 @@ export const LoadInputs: React.FC<LoadInputsProps> = ({ config, onChange, onRese
                     />
                   </div>
 
-                  <div className="flex-1 min-w-[130px]">
+                  <div className="flex-1 min-w-[110px]">
                     <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase">
                       Position x (m)
                     </label>
@@ -290,6 +360,20 @@ export const LoadInputs: React.FC<LoadInputsProps> = ({ config, onChange, onRese
                       onChange={(e) => updatePointLoad(pl.id, 'position', parseFloat(e.target.value))}
                       className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-mono"
                     />
+                  </div>
+
+                  <div className="flex-1 min-w-[120px]">
+                    <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase">
+                      Load Type
+                    </label>
+                    <select
+                      value={pl.loadType || 'live'}
+                      onChange={(e) => updatePointLoad(pl.id, 'loadType', e.target.value)}
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-semibold text-slate-800 dark:text-slate-200"
+                    >
+                      <option value="live">Live Load (Q / L)</option>
+                      <option value="dead">Dead Load (G / D)</option>
+                    </select>
                   </div>
 
                   <button
@@ -320,65 +404,83 @@ export const LoadInputs: React.FC<LoadInputsProps> = ({ config, onChange, onRese
                 No uniformly distributed loads applied. Click below to add a UDL.
               </p>
             ) : (
-              config.udls.map((udl, idx) => (
-                <div
-                  key={udl.id}
-                  className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 dark:bg-slate-800/70 p-3 rounded-lg border border-slate-200 dark:border-slate-700/60 items-end"
-                >
-                  <div>
-                    <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase mb-0.5">
-                      UDL #{idx + 1} Magnitude (kN/m)
-                    </label>
-                    <input
-                      type="number"
-                      step="1"
-                      value={udl.magnitude}
-                      onChange={(e) => updateUDL(udl.id, 'magnitude', parseFloat(e.target.value))}
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-mono"
-                    />
-                  </div>
+              config.udls.map((udl, idx) => {
+                const isSelfWeight = udl.id === 'self-weight-udl';
+                return (
+                  <div
+                    key={udl.id}
+                    className="grid grid-cols-1 sm:grid-cols-5 gap-3 bg-slate-50 dark:bg-slate-800/70 p-3 rounded-lg border border-slate-200 dark:border-slate-700/60 items-end"
+                  >
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase mb-0.5">
+                        UDL #{idx + 1} Magnitude (kN/m)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        value={udl.magnitude}
+                        onChange={(e) => updateUDL(udl.id, 'magnitude', parseFloat(e.target.value))}
+                        className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-mono"
+                      />
+                    </div>
 
-                  <div>
-                    <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase mb-0.5">
-                      Start Position a (m)
-                    </label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      min="0"
-                      max={config.length}
-                      value={udl.startPos}
-                      onChange={(e) => updateUDL(udl.id, 'startPos', parseFloat(e.target.value))}
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-mono"
-                    />
-                  </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase mb-0.5">
+                        Start Position a (m)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        max={config.length}
+                        value={udl.startPos}
+                        onChange={(e) => updateUDL(udl.id, 'startPos', parseFloat(e.target.value))}
+                        className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-mono"
+                      />
+                    </div>
 
-                  <div>
-                    <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase mb-0.5">
-                      End Position b (m)
-                    </label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      min="0"
-                      max={config.length}
-                      value={udl.endPos}
-                      onChange={(e) => updateUDL(udl.id, 'endPos', parseFloat(e.target.value))}
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-mono"
-                    />
-                  </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase mb-0.5">
+                        End Position b (m)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        max={config.length}
+                        value={udl.endPos}
+                        onChange={(e) => updateUDL(udl.id, 'endPos', parseFloat(e.target.value))}
+                        className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-mono"
+                      />
+                    </div>
 
-                  <div className="flex justify-end">
-                    <button
-                      onClick={() => removeUDL(udl.id)}
-                      className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40 rounded transition"
-                      title="Remove UDL"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase mb-0.5">
+                        Load Type
+                      </label>
+                      <select
+                        value={isSelfWeight ? 'dead' : (udl.loadType || 'live')}
+                        disabled={isSelfWeight}
+                        onChange={(e) => updateUDL(udl.id, 'loadType', e.target.value)}
+                        className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-semibold text-slate-800 dark:text-slate-200 disabled:opacity-60"
+                      >
+                        <option value="live">Live Load (Q / L)</option>
+                        <option value="dead">Dead Load (G / D)</option>
+                      </select>
+                    </div>
+
+                    <div className="flex justify-end">
+                      <button
+                        onClick={() => removeUDL(udl.id)}
+                        className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40 rounded transition"
+                        title="Remove UDL"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
 
             <button

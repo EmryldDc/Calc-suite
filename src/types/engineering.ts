@@ -1,9 +1,17 @@
 export type SupportType = 'simply-supported' | 'cantilever';
+export type LoadType = 'dead' | 'live';
+export type LoadCombinationMode = 'sls-unfactored' | 'uls-eurocode' | 'uls-lrfd' | 'custom';
+
+export interface LoadCombinationFactors {
+  deadFactor: number; // gamma_G or 1.2/1.35
+  liveFactor: number; // gamma_Q or 1.6/1.5
+}
 
 export interface PointLoad {
   id: string;
   magnitude: number; // in kN (positive downwards)
   position: number;  // in meters from x=0
+  loadType?: LoadType;
 }
 
 export interface UDL {
@@ -11,6 +19,7 @@ export interface UDL {
   magnitude: number; // in kN/m (positive downwards)
   startPos: number;  // in meters
   endPos: number;    // in meters
+  loadType?: LoadType;
 }
 
 export interface BeamConfig {
@@ -18,6 +27,8 @@ export interface BeamConfig {
   supportType: SupportType; // 'simply-supported' or 'cantilever'
   pointLoads: PointLoad[];
   udls: UDL[];
+  combinationMode?: LoadCombinationMode;
+  customFactors?: LoadCombinationFactors;
 }
 
 export interface Reactions {
