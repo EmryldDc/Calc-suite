@@ -16,6 +16,7 @@ import { AIStructuralAdvisor } from './AIStructuralAdvisor';
 import { SectionLibraryModal } from './SectionLibraryModal';
 import { LoadCaseComparatorView } from './LoadCaseComparatorView';
 import { LoadCombinationSelector } from './LoadCombinationSelector';
+import { EngineeringWidgetsHub } from './EngineeringWidgetsHub';
 import { SteelSection, STEEL_SECTIONS } from '../data/steelSections';
 import { MaterialPreset, MATERIAL_PRESETS } from '../data/materials';
 import { PRESET_SCENARIOS } from '../utils/beamAnalysis';
@@ -193,6 +194,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         config={config}
         result={result}
         selectedSection={selectedSteelSection}
+      />
+
+      {/* Interactive Engineering Widgets Hub */}
+      <EngineeringWidgetsHub
+        config={config}
+        result={result}
+        onChangeConfig={onChangeConfig}
+        onNavigateToConverter={onNavigateToConverter}
+        onNavigateToSolver={onNavigateToSolver}
       />
 
       {/* Gemini AI Structural Advisor */}

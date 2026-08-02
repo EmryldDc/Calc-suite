@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   LayoutDashboard,
+  LayoutGrid,
   Activity,
   Flame,
   TrendingDown,
@@ -15,7 +16,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 
-export type NavTab = 'dashboard' | 'solver' | 'shear' | 'moment' | 'deflection' | 'wireframe' | 'summary' | 'converter' | 'formulas';
+export type NavTab = 'dashboard' | 'widgets' | 'solver' | 'shear' | 'moment' | 'deflection' | 'wireframe' | 'summary' | 'converter' | 'formulas';
 
 interface SidebarProps {
   activeTab: NavTab;
@@ -35,6 +36,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: 'dashboard',
       label: 'Dashboard',
       icon: <LayoutDashboard className="w-4 h-4" />,
+    },
+    {
+      id: 'widgets',
+      label: 'Engineering Widgets',
+      icon: <LayoutGrid className="w-4 h-4 text-purple-400" />,
+      badge: 'Widgets',
     },
     {
       id: 'solver',

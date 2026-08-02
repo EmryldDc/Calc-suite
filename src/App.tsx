@@ -4,6 +4,7 @@ import { analyzeBeam } from './utils/beamAnalysis';
 import { Navbar } from './components/Navbar';
 import { Sidebar, NavTab } from './components/Sidebar';
 import { DashboardView } from './components/DashboardView';
+import { WidgetsView } from './components/WidgetsView';
 import { ShearForceView } from './components/ShearForceView';
 import { BendingMomentView } from './components/BendingMomentView';
 import { DeflectionView } from './components/DeflectionView';
@@ -178,6 +179,16 @@ export default function App() {
               onSelectPosition={setSelectedX}
               onNavigateToConverter={() => setActiveTab('converter')}
               onNavigateToSummary={() => setActiveTab('summary')}
+              onNavigateToSolver={() => setActiveTab('solver')}
+            />
+          )}
+
+          {activeTab === 'widgets' && (
+            <WidgetsView
+              config={beamConfig}
+              result={result}
+              onChangeConfig={setBeamConfig}
+              onNavigateToConverter={() => setActiveTab('converter')}
               onNavigateToSolver={() => setActiveTab('solver')}
             />
           )}
