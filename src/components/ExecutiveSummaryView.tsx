@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { BeamConfig, AnalysisResult } from '../types/engineering';
 import { SteelSection } from '../data/steelSections';
+import { CEngDigitalStamp, CEngStampConfig } from './CEngDigitalStamp';
 import {
   Printer,
   Download,
@@ -17,6 +18,8 @@ import {
   Layers,
   Sparkles,
   Award,
+  CreditCard,
+  Zap,
 } from 'lucide-react';
 import { exportToCSV, exportToPDF } from '../utils/exportUtils';
 
@@ -25,6 +28,10 @@ interface ExecutiveSummaryViewProps {
   result: AnalysisResult;
   selectedSection: SteelSection | null;
   currentUserEmail?: string | null;
+  credits: number;
+  onDeductCredit: () => void;
+  onOpenCreditsModal: () => void;
+  stampConfig: CEngStampConfig;
 }
 
 export const ExecutiveSummaryView: React.FC<ExecutiveSummaryViewProps> = ({
@@ -32,14 +39,20 @@ export const ExecutiveSummaryView: React.FC<ExecutiveSummaryViewProps> = ({
   result,
   selectedSection,
   currentUserEmail,
+  credits,
+  onDeductCredit,
+  onOpenCreditsModal,
+  stampConfig,
 }) => {
   const [engineerName, setEngineerName] = useState<string>(
-    currentUserEmail ? currentUserEmail.split('@')[0].toUpperCase() + ' (PE)' : 'CIVIL ENGINEER, PE'
+    stampConfig.engineerName || (currentUserEmail ? currentUserEmail.split('@')[0].toUpperCase() + ' (PE)' : 'CIVIL ENGINEER, PE')
   );
   const [projectTitle, setProjectTitle] = useState<string>('COMMERCIAL BUILDING SPAN - BEAM B1');
   const [projectRef, setProjectRef] = useState<string>(`PRJ-2026-${Math.floor(1000 + Math.random() * 9000)}`);
   const [designCode, setDesignCode] = useState<string>('AISC 360-16 (LRFD) / Eurocode 3');
   const [deflectionLimitRatio, setDeflectionLimitRatio] = useState<number>(360); // L/360
+  const [isReportStamped, setIsReportStamped] = useState<boolean>(false);
+  const [stampedVerificationCode, setStampedVerificationCode] = useState<string>('');
 
   const spanMm = config.length * 1000;
   const maxDeflectionMm = result.maxDeflection?.value || 0;
@@ -56,9 +69,51 @@ export const ExecutiveSummaryView: React.FC<ExecutiveSummaryViewProps> = ({
 
   const isOverallPass = isDeflectionPass && isMomentPass;
 
-  // Handler for triggering native browser window.print()
-  const handlePrint = () => {
-    window.print();
+  // Shear Force & Bending Moment Diagram SVG Calculations for Printable Report
+  const dataPoints = result.dataPoints && result.dataPoints.length > 0 ? result.dataPoints : [];
+  const maxAbsShearVal = Math.max(...dataPoints.map((p) => Math.abs(p.shear)), 0.1);
+  const sfdPointsStr = dataPoints
+    .map((dp) => {
+      const px = 50 + (dp.x / (config.length || 1)) * 500;
+      const py = 60 - (dp.shear / maxAbsShearVal) * 40;
+      return `${px.toFixed(1)},${py.toFixed(1)}`;
+    })
+    .join(' ');
+  const sfdPolygonStr = `50,60 ${sfdPointsStr} 550,60`;
+
+  const maxAbsMomentVal = Math.max(...dataPoints.map((p) => Math.abs(p.moment)), 0.1);
+  const bmdPointsStr = dataPoints
+    .map((dp) => {
+      const px = 50 + (dp.x / (config.length || 1)) * 500;
+      const py = 60 - (dp.moment / maxAbsMomentVal) * 40;
+      return `${px.toFixed(1)},${py.toFixed(1)}`;
+    })
+    .join(' ');
+  const bmdPolygonStr = `50,60 ${bmdPointsStr} 550,60`;
+
+  const maxShearAbsLoc = result.maxShearAbs?.location ?? (config.length / 2);
+  const maxShearAbsPx = 50 + (maxShearAbsLoc / (config.length || 1)) * 500;
+  const maxShearAbsPy = 60 - ((result.maxShearAbs?.value ?? maxShearKn) / maxAbsShearVal) * 40;
+
+  const maxMomentAbsLoc = result.maxMomentAbs?.location ?? (config.length / 2);
+  const maxMomentAbsPx = 50 + (maxMomentAbsLoc / (config.length || 1)) * 500;
+  const maxMomentAbsPy = 60 - ((result.maxMomentAbs?.value ?? maxMomentKnm) / maxAbsMomentVal) * 40;
+
+  // Stamp report action
+  const handleStampAndPrint = () => {
+    if (!isReportStamped) {
+      if (credits <= 0) {
+        alert('You do not have enough Stamped Report Credits remaining. Opening credits manager...');
+        onOpenCreditsModal();
+        return;
+      }
+      onDeductCredit();
+      setIsReportStamped(true);
+      setStampedVerificationCode(`CEng-STAMP-${Math.floor(100000 + Math.random() * 900000)}`);
+    }
+    setTimeout(() => {
+      window.print();
+    }, 200);
   };
 
   // Select 10 evenly spaced station points for printable table
@@ -137,24 +192,34 @@ export const ExecutiveSummaryView: React.FC<ExecutiveSummaryViewProps> = ({
 
           <div className="flex flex-wrap items-center gap-2">
             <button
-              onClick={handlePrint}
-              className="flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md transition text-xs cursor-pointer"
+              onClick={handleStampAndPrint}
+              className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-600 hover:to-orange-600 text-white font-extrabold rounded-xl shadow-lg shadow-amber-500/25 transition text-xs cursor-pointer"
             >
-              <Printer className="w-4 h-4" />
-              <span>Print / Save PDF Report</span>
+              <Award className="w-4 h-4 text-amber-100" />
+              <span>
+                {isReportStamped ? 'Print Stamped C.Eng Report' : 'Apply C.Eng Stamp & Print (1 Credit)'}
+              </span>
+            </button>
+
+            <button
+              onClick={onOpenCreditsModal}
+              className="flex items-center gap-1.5 px-3.5 py-2.5 bg-indigo-50 dark:bg-indigo-950/80 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 font-bold rounded-xl border border-indigo-200 dark:border-indigo-800 transition text-xs cursor-pointer"
+            >
+              <CreditCard className="w-4 h-4 text-indigo-500" />
+              <span>{credits} Credit{credits !== 1 ? 's' : ''} Left</span>
             </button>
 
             <button
               onClick={() => exportToPDF(config, result)}
-              className="flex items-center gap-2 px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold rounded-xl border border-slate-700 transition text-xs cursor-pointer"
+              className="flex items-center gap-2 px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold rounded-xl border border-slate-700 transition text-xs cursor-pointer"
             >
               <Download className="w-4 h-4 text-indigo-400" />
-              <span>Direct PDF</span>
+              <span>Unstamped Draft PDF</span>
             </button>
 
             <button
               onClick={() => exportToCSV(config, result)}
-              className="flex items-center gap-2 px-3.5 py-2.5 bg-emerald-700 hover:bg-emerald-600 text-white font-semibold rounded-xl transition text-xs cursor-pointer"
+              className="flex items-center gap-2 px-3 py-2.5 bg-emerald-700 hover:bg-emerald-600 text-white font-semibold rounded-xl transition text-xs cursor-pointer"
             >
               <FileSpreadsheet className="w-4 h-4" />
               <span>Export CSV</span>
@@ -404,23 +469,23 @@ export const ExecutiveSummaryView: React.FC<ExecutiveSummaryViewProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {config.pointLoads.map((pt, i) => (
+                  {(config.pointLoads || []).map((pt, i) => (
                     <tr key={pt.id} className="border-b border-slate-200/60">
                       <td className="py-1 text-slate-700">Point Load #{i + 1}</td>
                       <td className="py-1 font-bold text-slate-900">{pt.magnitude} kN</td>
                       <td className="py-1 text-right text-slate-700">at x = {pt.position} m</td>
                     </tr>
                   ))}
-                  {config.distributedLoads.map((udl, i) => (
+                  {(config.udls || []).map((udl, i) => (
                     <tr key={udl.id} className="border-b border-slate-200/60">
                       <td className="py-1 text-slate-700">UDL #{i + 1}</td>
                       <td className="py-1 font-bold text-slate-900">{udl.magnitude} kN/m</td>
                       <td className="py-1 text-right text-slate-700">
-                        {udl.startPosition}m → {udl.endPosition}m
+                        {udl.startPos}m → {udl.endPos}m
                       </td>
                     </tr>
                   ))}
-                  {config.pointLoads.length === 0 && config.distributedLoads.length === 0 && (
+                  {(!config.pointLoads || config.pointLoads.length === 0) && (!config.udls || config.udls.length === 0) && (
                     <tr>
                       <td colSpan={3} className="py-2 text-slate-400 italic text-center">
                         No active loads applied
@@ -432,41 +497,115 @@ export const ExecutiveSummaryView: React.FC<ExecutiveSummaryViewProps> = ({
             </div>
           </div>
 
-          {/* Printable Beam Geometry Elevation SVG */}
-          <div className="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-2">
-            <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wide flex items-center justify-between">
-              <span>Beam Loading & Support Diagram</span>
-              <span className="text-[10px] text-slate-400 font-mono">Span L = {config.length} m</span>
-            </h4>
-            <div className="w-full overflow-hidden flex justify-center py-2">
-              <svg viewBox="0 0 600 120" className="w-full max-h-[140px]">
-                {/* Beam Line */}
-                <rect x="50" y="55" width="500" height="12" fill="#334155" rx="3" />
-                
-                {/* Supports */}
-                <polygon points="50,67 40,85 60,85" fill="#4f46e5" />
-                <polygon points="550,67 540,85 560,85" fill="#4f46e5" />
-                <text x="50" y="100" fontSize="10" fill="#64748b" textAnchor="middle" fontFamily="monospace">
-                  A (0m)
-                </text>
-                <text x="550" y="100" fontSize="10" fill="#64748b" textAnchor="middle" fontFamily="monospace">
-                  B ({config.length}m)
-                </text>
+          {/* Printable Structural Diagrams (Beam Elevation, Shear Force, Bending Moment) */}
+          <div className="space-y-4 pt-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 border-b pb-1">
+              2. Structural Diagrams (SFD & BMD)
+            </h3>
 
-                {/* Point Load Vectors */}
-                {config.pointLoads.map((pt) => {
-                  const px = 50 + (pt.position / config.length) * 500;
-                  return (
-                    <g key={pt.id}>
-                      <line x1={px} y1="15" x2={px} y2="52" stroke="#ef4444" strokeWidth="2.5" />
-                      <polygon points={`${px},52 ${px - 4},44 ${px + 4},44`} fill="#ef4444" />
-                      <text x={px} y="10" fontSize="10" fill="#dc2626" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
-                        {pt.magnitude} kN
-                      </text>
-                    </g>
-                  );
-                })}
-              </svg>
+            {/* A. Beam Geometry & Applied Loading Elevation */}
+            <div className="border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-1">
+              <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wide flex items-center justify-between">
+                <span>(a) Beam Geometry & Support Loading</span>
+                <span className="text-[10px] text-slate-500 font-mono">Span L = {config.length} m</span>
+              </h4>
+              <div className="w-full overflow-hidden flex justify-center py-1">
+                <svg viewBox="0 0 600 120" className="w-full max-h-[130px]">
+                  {/* Beam Line */}
+                  <rect x="50" y="55" width="500" height="10" fill="#334155" rx="2" />
+                  
+                  {/* Supports */}
+                  <polygon points="50,65 40,82 60,82" fill="#4f46e5" />
+                  <polygon points="550,65 540,82 560,82" fill="#4f46e5" />
+                  <text x="50" y="96" fontSize="10" fill="#64748b" textAnchor="middle" fontFamily="monospace" fontWeight="bold">
+                    A (0m)
+                  </text>
+                  <text x="550" y="96" fontSize="10" fill="#64748b" textAnchor="middle" fontFamily="monospace" fontWeight="bold">
+                    B ({config.length}m)
+                  </text>
+
+                  {/* UDL Blocks */}
+                  {(config.udls || []).map((udl) => {
+                    const uStart = 50 + (udl.startPos / (config.length || 1)) * 500;
+                    const uEnd = 50 + (udl.endPos / (config.length || 1)) * 500;
+                    const uWidth = Math.max(uEnd - uStart, 4);
+                    return (
+                      <g key={udl.id}>
+                        <rect x={uStart} y="32" width={uWidth} height="20" fill="#fef3c7" stroke="#d97706" strokeWidth="1" strokeDasharray="2,2" rx="2" />
+                        <text x={uStart + uWidth / 2} y="25" fontSize="9" fill="#b45309" textAnchor="middle" fontFamily="monospace" fontWeight="bold">
+                          w = {udl.magnitude} kN/m
+                        </text>
+                      </g>
+                    );
+                  })}
+
+                  {/* Point Load Vectors */}
+                  {(config.pointLoads || []).map((pt) => {
+                    const px = 50 + (pt.position / (config.length || 1)) * 500;
+                    return (
+                      <g key={pt.id}>
+                        <line x1={px} y1="12" x2={px} y2="52" stroke="#ef4444" strokeWidth="2" />
+                        <polygon points={`${px},52 ${px - 4},44 ${px + 4},44`} fill="#ef4444" />
+                        <text x={px} y="9" fontSize="9" fill="#dc2626" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
+                          P = {pt.magnitude} kN
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+            </div>
+
+            {/* B. Shear Force Diagram (SFD) */}
+            <div className="border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-1">
+              <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wide flex items-center justify-between">
+                <span>(b) Shear Force Diagram (SFD)</span>
+                <span className="text-[10px] text-sky-700 font-mono font-bold">V_max = {maxShearKn.toFixed(2)} kN</span>
+              </h4>
+              <div className="w-full overflow-hidden flex justify-center py-1">
+                <svg viewBox="0 0 600 120" className="w-full max-h-[130px]">
+                  {/* Baseline V = 0 */}
+                  <line x1="50" y1="60" x2="550" y2="60" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="4,3" />
+                  <text x="35" y="63" fontSize="9" fill="#64748b" textAnchor="end" fontFamily="monospace">0</text>
+                  <text x="565" y="63" fontSize="9" fill="#64748b" textAnchor="start" fontFamily="monospace">V (kN)</text>
+
+                  {/* SFD Filled Shape */}
+                  <polygon points={sfdPolygonStr} fill="#e0f2fe" opacity="0.85" />
+                  <polyline points={sfdPointsStr} fill="none" stroke="#0284c7" strokeWidth="2.5" />
+
+                  {/* Max Shear Marker */}
+                  <circle cx={maxShearAbsPx} cy={maxShearAbsPy} r="4" fill="#0284c7" />
+                  <text x={maxShearAbsPx} y={maxShearAbsPy > 60 ? maxShearAbsPy + 14 : maxShearAbsPy - 8} fontSize="9" fill="#0369a1" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
+                    V = {(result.maxShearAbs?.value ?? maxShearKn).toFixed(2)} kN
+                  </text>
+                </svg>
+              </div>
+            </div>
+
+            {/* C. Bending Moment Diagram (BMD) */}
+            <div className="border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-1">
+              <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wide flex items-center justify-between">
+                <span>(c) Bending Moment Diagram (BMD)</span>
+                <span className="text-[10px] text-indigo-700 font-mono font-bold">M_max = {maxMomentKnm.toFixed(2)} kN·m</span>
+              </h4>
+              <div className="w-full overflow-hidden flex justify-center py-1">
+                <svg viewBox="0 0 600 120" className="w-full max-h-[130px]">
+                  {/* Baseline M = 0 */}
+                  <line x1="50" y1="60" x2="550" y2="60" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="4,3" />
+                  <text x="35" y="63" fontSize="9" fill="#64748b" textAnchor="end" fontFamily="monospace">0</text>
+                  <text x="565" y="63" fontSize="9" fill="#64748b" textAnchor="start" fontFamily="monospace">M (kN·m)</text>
+
+                  {/* BMD Filled Shape */}
+                  <polygon points={bmdPolygonStr} fill="#e0e7ff" opacity="0.85" />
+                  <polyline points={bmdPointsStr} fill="none" stroke="#4f46e5" strokeWidth="2.5" />
+
+                  {/* Max Moment Marker */}
+                  <circle cx={maxMomentAbsPx} cy={maxMomentAbsPy} r="4" fill="#4f46e5" />
+                  <text x={maxMomentAbsPx} y={maxMomentAbsPy > 60 ? maxMomentAbsPy + 14 : maxMomentAbsPy - 8} fontSize="9" fill="#4338ca" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
+                    M = {(result.maxMomentAbs?.value ?? maxMomentKnm).toFixed(2)} kN·m (at {maxMomentAbsLoc.toFixed(2)}m)
+                  </text>
+                </svg>
+              </div>
             </div>
           </div>
         </div>
@@ -510,36 +649,66 @@ export const ExecutiveSummaryView: React.FC<ExecutiveSummaryViewProps> = ({
           </div>
 
           {/* Formal Professional Engineering Sign-Off Block */}
-          <div className="border-2 border-slate-900 rounded-2xl p-6 bg-slate-50 space-y-6">
+          <div className="border-2 border-slate-900 rounded-2xl p-6 bg-slate-50 space-y-6 relative overflow-hidden">
             <div className="flex items-center justify-between border-b border-slate-300 pb-3">
               <h4 className="font-bold text-slate-900 text-sm uppercase tracking-wider flex items-center gap-2">
                 <Award className="w-5 h-5 text-indigo-700" />
                 <span>Professional Engineering Certification & Sign-Off</span>
               </h4>
-              <span className="text-xs text-slate-500 font-mono">Formal Document Verification</span>
+              <span className="text-xs text-slate-500 font-mono">
+                {isReportStamped ? `CERTIFIED ID: ${stampedVerificationCode}` : 'Unstamped Draft Verification'}
+              </span>
             </div>
 
             <p className="text-xs text-slate-600 leading-relaxed italic">
               "I hereby certify that these structural calculation sheets have been prepared under my direct supervision in compliance with classical Euler-Bernoulli beam theory and governing design code requirements. All load safety factors and serviceability limits have been verified."
             </p>
 
-            <div className="grid grid-cols-2 gap-8 pt-4">
-              <div className="space-y-8">
-                <div className="border-b-2 border-slate-900 pb-1 text-slate-900 font-mono font-bold text-xs">
-                  {engineerName}
-                </div>
-                <div className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">
-                  PREPARED BY: STRUCTURAL ENGINEER (SIGNATURE & STAMP)
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2 items-center">
+              <div className="space-y-6 col-span-2">
+                <div className="grid grid-cols-2 gap-6">
+                  <div className="space-y-6">
+                    <div className="border-b-2 border-slate-900 pb-1 text-slate-900 font-mono font-bold text-xs">
+                      {engineerName}
+                    </div>
+                    <div className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">
+                      PREPARED BY: STRUCTURAL ENGINEER (SIGNATURE & STAMP)
+                    </div>
+                  </div>
+
+                  <div className="space-y-6">
+                    <div className="border-b-2 border-slate-900 pb-1 text-slate-900 font-mono font-bold text-xs">
+                      DATE: {new Date().toLocaleDateString()}
+                    </div>
+                    <div className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">
+                      REVIEWED & APPROVED BY: PRINCIPAL ENGINEER
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <div className="space-y-8">
-                <div className="border-b-2 border-slate-900 pb-1 text-slate-900 font-mono font-bold text-xs">
-                  DATE: {new Date().toLocaleDateString()}
-                </div>
-                <div className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">
-                  REVIEWED & APPROVED BY: PRINCIPAL ENGINEER
-                </div>
+              {/* Digital Stamp Seal display */}
+              <div className="flex justify-center md:justify-end">
+                {isReportStamped ? (
+                  <CEngDigitalStamp
+                    config={stampConfig}
+                    verificationCode={stampedVerificationCode}
+                    size="sm"
+                  />
+                ) : (
+                  <div
+                    onClick={handleStampAndPrint}
+                    className="no-print p-4 border-2 border-dashed border-amber-400 bg-amber-50 rounded-2xl text-center space-y-1 hover:bg-amber-100 transition cursor-pointer max-w-[200px]"
+                  >
+                    <Award className="w-6 h-6 text-amber-600 mx-auto" />
+                    <span className="text-[11px] font-extrabold text-amber-900 block">
+                      Apply C.Eng Official Stamp
+                    </span>
+                    <span className="text-[9px] text-amber-700 block font-mono">
+                      (Costs 1 Report Credit)
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           </div>

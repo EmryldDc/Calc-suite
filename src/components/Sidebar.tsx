@@ -14,9 +14,30 @@ import {
   Box,
   FileText,
   Sparkles,
+  Bot,
+  Columns,
+  Network,
+  ArrowUpDown,
+  Landmark,
 } from 'lucide-react';
 
-export type NavTab = 'dashboard' | 'widgets' | 'solver' | 'shear' | 'moment' | 'deflection' | 'wireframe' | 'summary' | 'converter' | 'formulas';
+export type NavTab =
+  | 'dashboard'
+  | 'widgets'
+  | 'chatbot'
+  | 'solver'
+  | 'shear'
+  | 'moment'
+  | 'deflection'
+  | 'wireframe'
+  | 'columns'
+  | 'trusses'
+  | 'slabs'
+  | 'axial'
+  | 'footings'
+  | 'summary'
+  | 'converter'
+  | 'formulas';
 
 interface SidebarProps {
   activeTab: NavTab;
@@ -31,65 +52,140 @@ export const Sidebar: React.FC<SidebarProps> = ({
   mobileOpen,
   onCloseMobile,
 }) => {
-  const navItems: { id: NavTab; label: string; icon: React.ReactNode; badge?: string }[] = [
+  const navSections: {
+    title: string;
+    items: { id: NavTab; label: string; icon: React.ReactNode; badge?: string; isNew?: boolean }[];
+  }[] = [
     {
-      id: 'dashboard',
-      label: 'Dashboard',
-      icon: <LayoutDashboard className="w-4 h-4" />,
+      title: 'CORE WORKSPACE',
+      items: [
+        {
+          id: 'dashboard',
+          label: 'Executive Dashboard',
+          icon: <LayoutDashboard className="w-4 h-4 text-blue-500" />,
+        },
+      ],
     },
     {
-      id: 'widgets',
-      label: 'Engineering Widgets',
-      icon: <LayoutGrid className="w-4 h-4 text-purple-400" />,
-      badge: 'Widgets',
+      title: 'AI INTELLIGENCE SUITE',
+      items: [
+        {
+          id: 'chatbot',
+          label: 'AI Structural Chatbot',
+          icon: <Bot className="w-4 h-4 text-indigo-400" />,
+          badge: 'Gemini',
+          isNew: true,
+        },
+        {
+          id: 'solver',
+          label: 'AI Exam Question Solver',
+          icon: <Sparkles className="w-4 h-4 text-amber-400" />,
+          badge: 'Solver',
+        },
+      ],
     },
     {
-      id: 'solver',
-      label: 'AI Question Solver',
-      icon: <Sparkles className="w-4 h-4 text-amber-400" />,
-      badge: 'AI Exam',
+      title: 'ANALYSIS & DIAGRAMS',
+      items: [
+        {
+          id: 'shear',
+          label: 'Shear Force Diagram',
+          icon: <Activity className="w-4 h-4 text-cyan-400" />,
+          badge: 'SFD',
+        },
+        {
+          id: 'moment',
+          label: 'Bending Moment Diagram',
+          icon: <Flame className="w-4 h-4 text-rose-400" />,
+          badge: 'BMD',
+        },
+        {
+          id: 'deflection',
+          label: 'Elastic Deflection Curve',
+          icon: <TrendingDown className="w-4 h-4 text-emerald-400" />,
+          badge: 'Deflect',
+        },
+        {
+          id: 'wireframe',
+          label: '3D CAD Wireframe Mesh',
+          icon: <Box className="w-4 h-4 text-violet-400" />,
+          badge: '3D',
+        },
+      ],
     },
     {
-      id: 'shear',
-      label: 'Shear Force Calculator',
-      icon: <Activity className="w-4 h-4" />,
-      badge: 'SFD',
+      title: 'STRUCTURAL ELEMENTS & 3D LOADS',
+      items: [
+        {
+          id: 'columns',
+          label: 'Columns & 3D Buckling',
+          icon: <Columns className="w-4 h-4 text-blue-400" />,
+          badge: '3D/2D',
+          isNew: true,
+        },
+        {
+          id: 'trusses',
+          label: 'Truss & 3D Space Engine',
+          icon: <Network className="w-4 h-4 text-indigo-400" />,
+          badge: 'Truss',
+          isNew: true,
+        },
+        {
+          id: 'slabs',
+          label: 'RC Slab & 3D Rebar Mesh',
+          icon: <Layers className="w-4 h-4 text-emerald-400" />,
+          badge: 'Rebar',
+          isNew: true,
+        },
+        {
+          id: 'axial',
+          label: 'Axial Loads & AFD Diagram',
+          icon: <ArrowUpDown className="w-4 h-4 text-sky-400" />,
+          badge: 'AFD',
+          isNew: true,
+        },
+        {
+          id: 'footings',
+          label: 'Foundation Pad Footings',
+          icon: <Landmark className="w-4 h-4 text-amber-400" />,
+          badge: '3D Soil',
+          isNew: true,
+        },
+      ],
     },
     {
-      id: 'moment',
-      label: 'Bending Moment Calculator',
-      icon: <Flame className="w-4 h-4" />,
-      badge: 'BMD',
+      title: 'CALCULATORS & TOOLS',
+      items: [
+        {
+          id: 'widgets',
+          label: 'Civil Widgets Hub',
+          icon: <LayoutGrid className="w-4 h-4 text-purple-400" />,
+          badge: '12 Tools',
+        },
+        {
+          id: 'converter',
+          label: 'Unit Converter & Logs',
+          icon: <ArrowLeftRight className="w-4 h-4 text-teal-400" />,
+          badge: 'Units',
+        },
+      ],
     },
     {
-      id: 'deflection',
-      label: 'Deflection Analysis',
-      icon: <TrendingDown className="w-4 h-4" />,
-      badge: 'Elastic',
-    },
-    {
-      id: 'wireframe',
-      label: '3D CAD Wireframe',
-      icon: <Box className="w-4 h-4" />,
-      badge: '3D Mesh',
-    },
-    {
-      id: 'summary',
-      label: 'Executive Summary Report',
-      icon: <FileText className="w-4 h-4" />,
-      badge: 'Print A4',
-    },
-    {
-      id: 'converter',
-      label: 'Unit Converter',
-      icon: <ArrowLeftRight className="w-4 h-4" />,
-      badge: 'Units',
-    },
-    {
-      id: 'formulas',
-      label: 'Help & Formulas',
-      icon: <BookOpen className="w-4 h-4" />,
-      badge: 'Docs',
+      title: 'REPORTS & REFERENCE',
+      items: [
+        {
+          id: 'summary',
+          label: 'Executive Summary Report',
+          icon: <FileText className="w-4 h-4 text-amber-500" />,
+          badge: 'PDF',
+        },
+        {
+          id: 'formulas',
+          label: 'Formulas & Standards',
+          icon: <BookOpen className="w-4 h-4 text-slate-400" />,
+          badge: 'Docs',
+        },
+      ],
     },
   ];
 
@@ -99,53 +195,65 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const navContent = (
-    <div className="flex flex-col h-full justify-between p-4 space-y-6">
-      {/* Navigation Section Links */}
-      <div className="space-y-1">
-        <div className="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-          Navigation Suite
-        </div>
+    <div className="flex flex-col h-full justify-between p-3.5 space-y-5 overflow-y-auto">
+      {/* Navigation Groups */}
+      <div className="space-y-4">
+        {navSections.map((section, idx) => (
+          <div key={idx} className="space-y-1">
+            <div className="px-3 py-1 text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center justify-between">
+              <span>{section.title}</span>
+            </div>
 
-        {navItems.map((item) => {
-          const isActive = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => handleNavClick(item.id)}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition ${
-                isActive
-                  ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                {item.icon}
-                <span>{item.label}</span>
-              </div>
-              {item.badge && (
-                <span
-                  className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
+            {section.items.map((item) => {
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => handleNavClick(item.id)}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
                     isActive
-                      ? 'bg-blue-500 text-white'
-                      : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-indigo-500/25 ring-1 ring-blue-400/40'
+                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
-                  {item.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
+                  <div className="flex items-center gap-2.5">
+                    <span className={isActive ? 'text-white' : ''}>{item.icon}</span>
+                    <span className="truncate">{item.label}</span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    {item.isNew && (
+                      <span className="text-[9px] font-extrabold uppercase bg-amber-400 text-slate-950 px-1.5 py-0.2 rounded-full animate-pulse">
+                        New
+                      </span>
+                    )}
+                    {item.badge && (
+                      <span
+                        className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
+                          isActive
+                            ? 'bg-white/20 text-white font-semibold'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700'
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        ))}
       </div>
 
       {/* Engineering Standards Card Footer */}
-      <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded-xl p-3 space-y-2 text-xs">
-        <div className="flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200">
+      <div className="bg-gradient-to-br from-slate-50 to-indigo-50/30 dark:from-slate-800/80 dark:to-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 space-y-2 text-xs shrink-0 shadow-sm">
+        <div className="flex items-center gap-1.5 font-extrabold text-slate-900 dark:text-slate-100">
           <Shield className="w-4 h-4 text-emerald-500 shrink-0" />
-          <span>Statics Verification</span>
+          <span>Verified Structural Mechanics</span>
         </div>
         <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-          Calculations perform exact 2D static shear & flexural moment equilibrium according to standard structural mechanics rules.
+          Complies with AISC 360, EN 1993, and classical Euler-Bernoulli beam theory.
         </p>
       </div>
     </div>

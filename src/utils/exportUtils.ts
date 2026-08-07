@@ -177,10 +177,87 @@ export function exportToPDF(config: BeamConfig, result: AnalysisResult) {
   doc.line(margin, y, pageWidth - margin, y);
   y += 8;
 
-  // 4. Key Stations Table
+  // 4. SHEAR FORCE & BENDING MOMENT DIAGRAMS
+  if (y > 200) {
+    doc.addPage();
+    y = margin;
+  }
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
-  doc.text('4. KEY STATION RESULTS TABLE', margin, y);
+  doc.setTextColor(30, 41, 59);
+  doc.text('4. SHEAR FORCE & BENDING MOMENT DIAGRAMS (SFD & BMD)', margin, y);
+  y += 8;
+
+  const chartX = margin + 10;
+  const chartWidth = pageWidth - 2 * margin - 20;
+
+  // --- Shear Force Diagram (SFD) ---
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.text('• Shear Force Diagram (SFD)', margin + 4, y);
+  y += 4;
+  
+  const sfdBaseY = y + 15;
+  doc.setLineWidth(0.3);
+  doc.setDrawColor(148, 163, 184); // slate-400
+  doc.line(chartX, sfdBaseY, chartX + chartWidth, sfdBaseY); // Zero baseline
+
+  const dps = result.dataPoints || [];
+  const maxAbsV = Math.max(...dps.map((p) => Math.abs(p.shear)), 0.1);
+
+  doc.setLineWidth(0.8);
+  doc.setDrawColor(2, 132, 199); // Sky blue
+  for (let i = 0; i < dps.length - 1; i++) {
+    const x1 = chartX + (dps[i].x / (config.length || 1)) * chartWidth;
+    const y1 = sfdBaseY - (dps[i].shear / maxAbsV) * 12;
+    const x2 = chartX + (dps[i + 1].x / (config.length || 1)) * chartWidth;
+    const y2 = sfdBaseY - (dps[i + 1].shear / maxAbsV) * 12;
+    doc.line(x1, y1, x2, y2);
+  }
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(3, 105, 161);
+  doc.text(`V_max = ${result.maxShearAbs.value} kN at x = ${result.maxShearAbs.location} m`, chartX + chartWidth - 65, y + 4);
+
+  y += 32;
+
+  // --- Bending Moment Diagram (BMD) ---
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor(30, 41, 59);
+  doc.text('• Bending Moment Diagram (BMD)', margin + 4, y);
+  y += 4;
+
+  const bmdBaseY = y + 15;
+  doc.setLineWidth(0.3);
+  doc.setDrawColor(148, 163, 184);
+  doc.line(chartX, bmdBaseY, chartX + chartWidth, bmdBaseY);
+
+  const maxAbsM = Math.max(...dps.map((p) => Math.abs(p.moment)), 0.1);
+
+  doc.setLineWidth(0.8);
+  doc.setDrawColor(79, 70, 229); // Indigo
+  for (let i = 0; i < dps.length - 1; i++) {
+    const x1 = chartX + (dps[i].x / (config.length || 1)) * chartWidth;
+    const y1 = bmdBaseY - (dps[i].moment / maxAbsM) * 12;
+    const x2 = chartX + (dps[i + 1].x / (config.length || 1)) * chartWidth;
+    const y2 = bmdBaseY - (dps[i + 1].moment / maxAbsM) * 12;
+    doc.line(x1, y1, x2, y2);
+  }
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(67, 56, 202);
+  doc.text(`M_max = ${result.maxMomentAbs.value} kN·m at x = ${result.maxMomentAbs.location} m`, chartX + chartWidth - 70, y + 4);
+
+  y += 32;
+
+  // 5. KEY STATION RESULTS TABLE
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12);
+  doc.setTextColor(30, 41, 59);
+  doc.text('5. KEY STATION RESULTS TABLE', margin, y);
   y += 7;
 
   // Table Headers

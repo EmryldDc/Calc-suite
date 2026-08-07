@@ -13,7 +13,16 @@ import { FormulasView } from './components/FormulasView';
 import { BeamWireframeViewer } from './components/BeamWireframeViewer';
 import { ExecutiveSummaryView } from './components/ExecutiveSummaryView';
 import { AIQuestionSolverView } from './components/AIQuestionSolverView';
+import { AIChatbotView } from './components/AIChatbotView';
+import { FloatingChatbotWidget } from './components/FloatingChatbotWidget';
 import { SavedCasesModal } from './components/SavedCasesModal';
+import { StampedCreditsModal } from './components/StampedCreditsModal';
+import { CEngStampConfig } from './components/CEngDigitalStamp';
+import { ColumnAnalysisView } from './components/ColumnAnalysisView';
+import { TrussAnalysisView } from './components/TrussAnalysisView';
+import { SlabReinforcementView } from './components/SlabReinforcementView';
+import { AxialForceView } from './components/AxialForceView';
+import { FoundationFootingView } from './components/FoundationFootingView';
 import { AuthScreen } from './components/AuthScreen';
 import { auth, onAuthStateChanged, signOut, User } from './lib/firebase';
 import { exportToPDF, exportToCSV } from './utils/exportUtils';
@@ -23,7 +32,42 @@ export default function App() {
   const [darkMode, setDarkMode] = useState<boolean>(true); // Default to dark mode for modern dark engineering look
   const [mobileOpen, setMobileOpen] = useState<boolean>(false);
   const [savedModalOpen, setSavedModalOpen] = useState<boolean>(false);
+  const [creditsModalOpen, setCreditsModalOpen] = useState<boolean>(false);
   const [selectedX, setSelectedX] = useState<number | null>(null);
+
+  // C.Eng Stamped PDF Credits & Stamp Settings
+  const [stampCredits, setStampCredits] = useState<number>(() => {
+    const saved = localStorage.getItem('ceng_credits');
+    return saved !== null ? parseInt(saved, 10) : 3; // 3 free credits
+  });
+
+  const [stampConfig, setStampConfig] = useState<CEngStampConfig>(() => {
+    const saved = localStorage.getItem('ceng_stamp_config');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        // fallback
+      }
+    }
+    return {
+      engineerName: 'EUR ING JOHN DOE, CENG',
+      licenseNumber: 'CEng #892014 / PE #48192-CA',
+      institution: 'INSTITUTION OF CIVIL ENGINEERS',
+      jurisdiction: 'UNITED KINGDOM & GLOBAL',
+      stampColor: 'navy',
+      digitalSignatureText: 'J. Doe, CEng MICE',
+    };
+  });
+
+  // Persist credits & stamp config to localStorage
+  useEffect(() => {
+    localStorage.setItem('ceng_credits', stampCredits.toString());
+  }, [stampCredits]);
+
+  useEffect(() => {
+    localStorage.setItem('ceng_stamp_config', JSON.stringify(stampConfig));
+  }, [stampConfig]);
 
   // Authentication State
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -155,6 +199,8 @@ export default function App() {
         onOpenMobileMenu={() => setMobileOpen(true)}
         onExportPDF={() => exportToPDF(beamConfig, result)}
         onExportCSV={() => exportToCSV(beamConfig, result)}
+        credits={stampCredits}
+        onOpenCreditsModal={() => setCreditsModalOpen(true)}
       />
 
       <div className="flex-1 flex max-w-7xl w-full mx-auto">
@@ -180,6 +226,7 @@ export default function App() {
               onNavigateToConverter={() => setActiveTab('converter')}
               onNavigateToSummary={() => setActiveTab('summary')}
               onNavigateToSolver={() => setActiveTab('solver')}
+              onNavigateToTab={(tab) => setActiveTab(tab)}
             />
           )}
 
@@ -191,6 +238,21 @@ export default function App() {
               onNavigateToConverter={() => setActiveTab('converter')}
               onNavigateToSolver={() => setActiveTab('solver')}
             />
+          )}
+
+          {activeTab === 'chatbot' && (
+            <div className="space-y-4">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <span>AI Structural Engineering Assistant Chatbot</span>
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Ask questions on structural mechanics, statics, beam calculations, textbook problem solving, or code compliance.
+                </p>
+              </div>
+
+              <AIChatbotView config={beamConfig} result={result} />
+            </div>
           )}
 
           {activeTab === 'solver' && (
@@ -277,12 +339,26 @@ export default function App() {
             </div>
           )}
 
+          {activeTab === 'columns' && <ColumnAnalysisView />}
+
+          {activeTab === 'trusses' && <TrussAnalysisView />}
+
+          {activeTab === 'slabs' && <SlabReinforcementView />}
+
+          {activeTab === 'axial' && <AxialForceView config={beamConfig} result={result} />}
+
+          {activeTab === 'footings' && <FoundationFootingView />}
+
           {activeTab === 'summary' && (
             <ExecutiveSummaryView
               config={beamConfig}
               result={result}
               selectedSection={null}
               currentUserEmail={currentUser?.email}
+              credits={stampCredits}
+              onDeductCredit={() => setStampCredits((prev) => Math.max(0, prev - 1))}
+              onOpenCreditsModal={() => setCreditsModalOpen(true)}
+              stampConfig={stampConfig}
             />
           )}
 
@@ -298,6 +374,22 @@ export default function App() {
         onClose={() => setSavedModalOpen(false)}
         currentConfig={beamConfig}
         onLoadCase={setBeamConfig}
+      />
+
+      {/* Chartered Engineer (C.Eng) Stamped Report Credits & Stamp Config Modal */}
+      <StampedCreditsModal
+        isOpen={creditsModalOpen}
+        onClose={() => setCreditsModalOpen(false)}
+        credits={stampCredits}
+        onAddCredits={(amount) => setStampCredits((prev) => prev + amount)}
+        stampConfig={stampConfig}
+        onUpdateStampConfig={(newConfig) => setStampConfig(newConfig)}
+      />
+
+      {/* Floating AI Assistant Chatbot Widget */}
+      <FloatingChatbotWidget
+        config={beamConfig}
+        result={result}
       />
     </div>
   );

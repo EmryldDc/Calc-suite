@@ -231,6 +231,99 @@ Return a JSON object adhering strictly to the schema.
     }
   });
 
+  // API Route: AI Civil & Structural Engineering Chatbot Assistant
+  app.post('/api/gemini/chat', async (req, res) => {
+    try {
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey) {
+        return res.status(400).json({
+          error: 'GEMINI_API_KEY environment variable is missing. Configure it in Secrets.',
+        });
+      }
+
+      const { messages, currentBeamConfig, currentAnalysisResult, imageBase64, imageMimeType } = req.body;
+      if (!messages || !Array.isArray(messages) || messages.length === 0) {
+        return res.status(400).json({ error: 'Messages array is required.' });
+      }
+
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: {
+          headers: {
+            'User-Agent': 'aistudio-build',
+          },
+        },
+      });
+
+      // Construct system instruction with engineering persona and active beam context
+      let contextHeader = `You are "StructuralAI", an expert Civil & Structural Engineering Assistant and Exam Tutor.
+You provide clear, mathematically sound, and practical civil engineering explanations based on AISC 360, Eurocode 3 (EN 1993), Eurocode 2 (EN 1992), and standard structural mechanics.
+Use clean Markdown formatting, formulas (e.g. M = qL^2 / 8, V = qL / 2, sigma = M/Z), bold key terms, and bullet points where helpful.
+Stay encouraging, highly technical yet accessible, and precise.`;
+
+      if (currentBeamConfig) {
+        contextHeader += `\n\n--- ACTIVE BEAM CONTEXT IN WORKSPACE ---
+- Span Length: ${currentBeamConfig.length} m
+- Support Type: ${currentBeamConfig.supportType}
+- Point Loads: ${JSON.stringify(currentBeamConfig.pointLoads || [])}
+- Uniformly Distributed Loads (UDLs): ${JSON.stringify(currentBeamConfig.udls || [])}`;
+      }
+
+      if (currentAnalysisResult) {
+        contextHeader += `\n- Calculated Max Shear Force V_max: ${(currentAnalysisResult.maxShear?.value ?? currentAnalysisResult.maxShearAbs?.value ?? 0).toFixed(2)} kN
+- Calculated Max Bending Moment M_max: ${(currentAnalysisResult.maxMoment?.value ?? currentAnalysisResult.maxMomentAbs?.value ?? 0).toFixed(2)} kN·m
+- Calculated Support Reactions: Ra = ${(currentAnalysisResult.reactions?.Ra ?? 0).toFixed(2)} kN, Rb = ${(currentAnalysisResult.reactions?.Rb ?? 0).toFixed(2)} kN
+- Estimated Max Deflection: ${(currentAnalysisResult.maxDeflection?.value ?? 0).toFixed(2)} mm`;
+      }
+
+      // Convert conversation history into contents array for Gemini
+      const formattedContents: any[] = [];
+      
+      // Include past turns as context
+      for (let i = 0; i < messages.length; i++) {
+        const msg = messages[i];
+        const isLastMsg = i === messages.length - 1;
+        
+        if (isLastMsg && imageBase64 && typeof imageBase64 === 'string') {
+          const cleanData = imageBase64.replace(/^data:image\/\w+;base64,/, '');
+          formattedContents.push({
+            role: msg.role === 'user' ? 'user' : 'model',
+            parts: [
+              { text: msg.text },
+              {
+                inlineData: {
+                  mimeType: imageMimeType || 'image/jpeg',
+                  data: cleanData,
+                },
+              },
+            ],
+          });
+        } else {
+          formattedContents.push({
+            role: msg.role === 'user' ? 'user' : 'model',
+            parts: [{ text: msg.text }],
+          });
+        }
+      }
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-3.6-flash',
+        contents: formattedContents,
+        config: {
+          systemInstruction: contextHeader,
+          temperature: 0.7,
+        },
+      });
+
+      const replyText = response.text || 'I apologize, but I could not generate an answer at this time.';
+
+      res.json({ success: true, reply: replyText });
+    } catch (err: any) {
+      console.error('Error in chat endpoint:', err);
+      res.status(500).json({ error: err.message || 'Failed to generate response from AI Chatbot' });
+    }
+  });
+
   // Vite middleware for development
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({

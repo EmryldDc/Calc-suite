@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BeamConfig, AnalysisResult } from '../types/engineering';
+import { SkeletonScreen } from './SkeletonScreen';
 import { BeamVisualizer } from './BeamVisualizer';
 import { Beam3DVisualizer } from './Beam3DVisualizer';
 import { LoadAlertsPanel } from './LoadAlertsPanel';
@@ -23,6 +24,9 @@ import { PRESET_SCENARIOS } from '../utils/beamAnalysis';
 import { FileText, Download, Save, RefreshCw, CheckCircle2, ShieldAlert, Sparkles, Layers, Box, Monitor } from 'lucide-react';
 import { exportToPDF, exportToCSV } from '../utils/exportUtils';
 
+import { NavTab } from './Sidebar';
+import { Columns, Network, Landmark, ArrowUpDown, ArrowRight } from 'lucide-react';
+
 interface DashboardViewProps {
   config: BeamConfig;
   result: AnalysisResult;
@@ -34,6 +38,7 @@ interface DashboardViewProps {
   onNavigateToConverter?: () => void;
   onNavigateToSummary?: () => void;
   onNavigateToSolver?: () => void;
+  onNavigateToTab?: (tab: NavTab) => void;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -47,9 +52,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onNavigateToConverter,
   onNavigateToSummary,
   onNavigateToSolver,
+  onNavigateToTab,
 }) => {
   const [isSectionModalOpen, setIsSectionModalOpen] = useState<boolean>(false);
   const [selectedSteelSection, setSelectedSteelSection] = useState<SteelSection | null>(STEEL_SECTIONS[0]);
+  const [isCalculating, setIsCalculating] = useState<boolean>(false);
+
+  useEffect(() => {
+    setIsCalculating(true);
+    const timer = setTimeout(() => {
+      setIsCalculating(false);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [config]);
 
   // Material & Self Weight state
   const [selectedMaterial, setSelectedMaterial] = useState<MaterialPreset>(MATERIAL_PRESETS[0]);
@@ -188,6 +203,132 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           ))}
         </div>
       </div>
+
+      {/* Structural Elements & 3D Interactive Launch Hub */}
+      {onNavigateToTab && (
+        <div className="p-5 rounded-3xl bg-slate-900 dark:bg-slate-950 text-white border border-slate-800 shadow-xl space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+            <div>
+              <span className="text-[10px] font-mono font-black uppercase text-amber-400 tracking-wider">
+                Specialized Structural Engineering Suite
+              </span>
+              <h3 className="text-sm font-extrabold text-white mt-0.5">
+                3D Elements, Foundation Footings & Truss Engines
+              </h3>
+            </div>
+            <span className="text-[10px] font-mono text-slate-400 bg-slate-800 px-2.5 py-1 rounded-full">
+              Full EC2 / AISC Solvers
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            {/* 1. Footings */}
+            <button
+              onClick={() => onNavigateToTab('footings')}
+              className="p-3.5 rounded-2xl bg-slate-800/80 hover:bg-amber-950/60 border border-slate-700/80 hover:border-amber-500/60 text-left transition group flex flex-col justify-between space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <div className="p-2 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                  <Landmark className="w-4 h-4" />
+                </div>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-amber-400 group-hover:translate-x-1 transition" />
+              </div>
+              <div>
+                <h4 className="text-xs font-bold text-slate-100 group-hover:text-amber-300">
+                  Foundation Footings
+                </h4>
+                <p className="text-[10px] text-slate-400 mt-0.5">
+                  Pad bearing & 3D soil mesh
+                </p>
+              </div>
+            </button>
+
+            {/* 2. Columns */}
+            <button
+              onClick={() => onNavigateToTab('columns')}
+              className="p-3.5 rounded-2xl bg-slate-800/80 hover:bg-blue-950/60 border border-slate-700/80 hover:border-blue-500/60 text-left transition group flex flex-col justify-between space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <div className="p-2 rounded-xl bg-blue-500/20 text-blue-400 border border-blue-500/30">
+                  <Columns className="w-4 h-4" />
+                </div>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-blue-400 group-hover:translate-x-1 transition" />
+              </div>
+              <div>
+                <h4 className="text-xs font-bold text-slate-100 group-hover:text-blue-300">
+                  Columns & 3D Buckling
+                </h4>
+                <p className="text-[10px] text-slate-400 mt-0.5">
+                  Euler P_cr & interaction
+                </p>
+              </div>
+            </button>
+
+            {/* 3. Trusses */}
+            <button
+              onClick={() => onNavigateToTab('trusses')}
+              className="p-3.5 rounded-2xl bg-slate-800/80 hover:bg-indigo-950/60 border border-slate-700/80 hover:border-indigo-500/60 text-left transition group flex flex-col justify-between space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <div className="p-2 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
+                  <Network className="w-4 h-4" />
+                </div>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-indigo-400 group-hover:translate-x-1 transition" />
+              </div>
+              <div>
+                <h4 className="text-xs font-bold text-slate-100 group-hover:text-indigo-300">
+                  Truss & 3D Space Frame
+                </h4>
+                <p className="text-[10px] text-slate-400 mt-0.5">
+                  Joint statics & axial bars
+                </p>
+              </div>
+            </button>
+
+            {/* 4. Slabs */}
+            <button
+              onClick={() => onNavigateToTab('slabs')}
+              className="p-3.5 rounded-2xl bg-slate-800/80 hover:bg-emerald-950/60 border border-slate-700/80 hover:border-emerald-500/60 text-left transition group flex flex-col justify-between space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                  <Layers className="w-4 h-4" />
+                </div>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-emerald-400 group-hover:translate-x-1 transition" />
+              </div>
+              <div>
+                <h4 className="text-xs font-bold text-slate-100 group-hover:text-emerald-300">
+                  RC Slab & 3D Rebar
+                </h4>
+                <p className="text-[10px] text-slate-400 mt-0.5">
+                  Mesh spacing & lever arm
+                </p>
+              </div>
+            </button>
+
+            {/* 5. Axial */}
+            <button
+              onClick={() => onNavigateToTab('axial')}
+              className="p-3.5 rounded-2xl bg-slate-800/80 hover:bg-sky-950/60 border border-slate-700/80 hover:border-sky-500/60 text-left transition group flex flex-col justify-between space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <div className="p-2 rounded-xl bg-sky-500/20 text-sky-400 border border-sky-500/30">
+                  <ArrowUpDown className="w-4 h-4" />
+                </div>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-sky-400 group-hover:translate-x-1 transition" />
+              </div>
+              <div>
+                <h4 className="text-xs font-bold text-slate-100 group-hover:text-sky-300">
+                  Axial Forces & AFD
+                </h4>
+                <p className="text-[10px] text-slate-400 mt-0.5">
+                  Combined stress & elongation
+                </p>
+              </div>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Real-Time Structural Load Alerts System */}
       <LoadAlertsPanel

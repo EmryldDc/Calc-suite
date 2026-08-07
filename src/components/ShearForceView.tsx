@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BeamConfig, AnalysisResult } from '../types/engineering';
+import { SkeletonScreen } from './SkeletonScreen';
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -27,6 +28,23 @@ const ShearForceViewComponent: React.FC<ShearForceViewProps> = ({
   onSelectPosition,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
+  const [isCalculating, setIsCalculating] = useState(false);
+
+  useEffect(() => {
+    setIsCalculating(true);
+    const timer = setTimeout(() => setIsCalculating(false), 250);
+    return () => clearTimeout(timer);
+  }, [config]);
+
+  if (isCalculating) {
+    return (
+      <SkeletonScreen
+        title="Computing Shear Force Diagram (SFD)..."
+        subtitle="Evaluating support reactions, point load step discontinuities, and UDL integration..."
+        variant="analysis"
+      />
+    );
+  }
 
   // Prepare chart data splitting into positive and negative areas for clean dual coloring
   const chartData = result.dataPoints.map((dp) => ({

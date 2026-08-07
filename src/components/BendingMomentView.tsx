@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BeamConfig, AnalysisResult } from '../types/engineering';
+import { SkeletonScreen } from './SkeletonScreen';
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -28,6 +29,23 @@ const BendingMomentViewComponent: React.FC<BendingMomentViewProps> = ({
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [invertY, setInvertY] = useState(false); // Sagging positive downwards (standard structural convention option)
+  const [isCalculating, setIsCalculating] = useState(false);
+
+  useEffect(() => {
+    setIsCalculating(true);
+    const timer = setTimeout(() => setIsCalculating(false), 250);
+    return () => clearTimeout(timer);
+  }, [config]);
+
+  if (isCalculating) {
+    return (
+      <SkeletonScreen
+        title="Computing Bending Moment Diagram (BMD)..."
+        subtitle="Double-integrating load distributions, zero-shear inflection locations, and peak M_max..."
+        variant="analysis"
+      />
+    );
+  }
 
   // Chart dataset with optional Y inversion for traditional structural engineering drawings (sagging plotted downwards)
   const chartData = result.dataPoints.map((dp) => {

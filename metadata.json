@@ -1,5 +1,5 @@
 {
-  "name": "Remix Civil Engineering Calculator Suite",
+  "name": "Civil Calculator Suite",
   "description": "Professional civil engineering analysis suite for shear forces, bending moments, unit conversions, structural formulas, and PDF calculation reports.",
   "requestFramePermissions": [
     "camera"

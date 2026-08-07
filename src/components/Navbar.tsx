@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sun, Moon, FileText, Download, Menu, Calculator, LogOut, User as UserIcon } from 'lucide-react';
+import { Sun, Moon, FileText, Download, Menu, Calculator, LogOut, User as UserIcon, Award } from 'lucide-react';
 import { User } from '../lib/firebase';
 
 interface NavbarProps {
@@ -11,6 +11,8 @@ interface NavbarProps {
   onOpenMobileMenu: () => void;
   onExportPDF: () => void;
   onExportCSV: () => void;
+  credits: number;
+  onOpenCreditsModal: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -22,6 +24,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenMobileMenu,
   onExportPDF,
   onExportCSV,
+  credits,
+  onOpenCreditsModal,
 }) => {
   return (
     <header className="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 lg:px-6 py-3 transition-colors">
@@ -89,6 +93,16 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span>Create Account / Sign In</span>
             </button>
           )}
+
+          {/* C.Eng Stamped Report Credits Button */}
+          <button
+            onClick={onOpenCreditsModal}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold text-amber-900 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/80 hover:bg-amber-200 dark:hover:bg-amber-900 rounded-lg border border-amber-300 dark:border-amber-800 transition shadow-xs cursor-pointer"
+            title="Manage C.Eng Digital Stamp & PDF Report Credits"
+          >
+            <Award className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+            <span>{credits} C.Eng Credit{credits !== 1 ? 's' : ''}</span>
+          </button>
 
           <button
             onClick={onExportCSV}

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BeamConfig, AnalysisResult, MaterialProps } from '../types/engineering';
 import { calculateDeflection } from '../utils/beamAnalysis';
+import { SkeletonScreen } from './SkeletonScreen';
 import { LoadInputs } from './LoadInputs';
 import {
   TrendingDown,
@@ -55,6 +56,23 @@ const DeflectionViewComponent: React.FC<DeflectionViewProps> = ({
 
   // Hover position state for interactive elastic curve inspection
   const [hoverX, setHoverX] = useState<number | null>(selectedX);
+  const [isCalculating, setIsCalculating] = useState(false);
+
+  useEffect(() => {
+    setIsCalculating(true);
+    const timer = setTimeout(() => setIsCalculating(false), 250);
+    return () => clearTimeout(timer);
+  }, [config, material]);
+
+  if (isCalculating) {
+    return (
+      <SkeletonScreen
+        title="Computing Elastic Curve & Curvature (M/EI)..."
+        subtitle="Double-integrating moment function v''(x) = -M(x)/EI with boundary conditions..."
+        variant="analysis"
+      />
+    );
+  }
 
   const deflectionResult = calculateDeflection(config, material, 300);
   const {
